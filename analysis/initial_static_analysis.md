@@ -48,9 +48,10 @@ The CHK header contains `U12H332T00_NETGEAR`, even though the official package i
 
 ## Current limitations
 
-- The SquashFS image has been structurally identified but has not yet been extracted file-by-file in this environment.
+- The SquashFS image has been structurally identified but has not yet been extracted file-by-file in this environment. The available container lacks `unsquashfs`; package installation could not reach Debian mirrors, and loop-mounting is unavailable.
 - No userland versions (BusyBox, OpenSSL, dnsmasq, httpd, dropbear, etc.) have yet been verified.
 - No Wi-Fi calibration data, regulatory settings, driver versions or radio output-power settings have been changed.
+- A reproducible extractor/validator at `tools/extract_kernel.py` was run successfully against the supplied CHK: it reproduced the expected CHK SHA-256, kernel length and kernel SHA-256.
 - No firmware bytes have been modified; no custom image has been built.
 - The GPL source archive is listed by NETGEAR for R6400v2 1.0.5.128, but it has not yet been obtained locally.
 
