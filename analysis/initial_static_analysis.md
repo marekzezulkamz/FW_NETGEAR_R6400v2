@@ -50,7 +50,7 @@ The CHK header contains `U12H332T00_NETGEAR`, even though the official package i
 
 NETGEAR's security advisory (last updated 2026-11-04) lists R6400v2 as End-of-Support for two authenticated local-network issues: CVE-2026-9210 (input validation allowing unauthorized modification of router software/functionality) and CVE-2026-0417 (input validation allowing tampering with router integrity). For both, NETGEAR's table lists R6400v2 fixed version as 1.0.4.128 and marks it EoS, meaning no further security updates are planned.
 
-The analyzed image is version 1.0.5.128, which is numerically different and appears newer, but this alone does not prove that the CVE-2026-9210 fix is present: firmware version numbering can follow different release branches. We must compare the exact source patch or affected binaries between the 1.0.4.128 fixed release and the analyzed 1.0.5.128 image. Until then, classify this as a vendor-confirmed model-level advisory with image-level applicability unresolved, not as a confirmed vulnerability in this exact image.
+The analyzed image is version 1.0.5.128, which is numerically different and appears newer, but this alone does not prove that either fix is present: firmware version numbering can follow different release branches. We must compare the exact source patches or affected binaries between the 1.0.4.128 fixed release and the analyzed 1.0.5.128 image. Until then, classify these as vendor-confirmed model-level advisories with image-level applicability unresolved, not as confirmed vulnerabilities in this exact image.
 
 NETGEAR's GPL index lists source packages for R6400v2 1.0.5.128. Obtaining that exact archive is now the highest-priority next step.
 
