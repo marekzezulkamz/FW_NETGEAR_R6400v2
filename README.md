@@ -27,7 +27,7 @@ Project goal: analyze and, where technically safe, improve the stock NETGEAR R64
 - Stock firmware ZIP is available in the working conversation, not committed to this repository.
 - The release notes say only that the firmware addresses security vulnerabilities; they do not enumerate the fixes.
 - Official NETGEAR GPL index lists source for 1.0.5.128; archive retrieval/inspection is still pending.
-- June 2026 NETGEAR advisory lists R6400v2 as EoS for CVE-2026-9210 and names 1.0.4.128 as fixed. Whether this fix is present in our 1.0.5.128 image remains to be verified by source/binary comparison.
+- NETGEAR's advisory updated 2026-11-04 lists R6400v2 as EoS for CVE-2026-9210 and CVE-2026-0417, naming 1.0.4.128 as the fixed version for both. Whether this fix is present in our 1.0.5.128 image remains to be verified by source/binary comparison.
 - CHK/TRX layout and kernel extraction are complete. The image contains Linux 2.6.36.4brcmarm+ built with GCC 4.5.3 / Buildroot 2012.02 on 2024-09-18. See `analysis/initial_static_analysis.md`.
 - SquashFS has been identified (4.0, XZ, 1,827 inodes, 128 KiB blocks) but file-by-file extraction is pending.
 
