@@ -13,7 +13,7 @@ Date of analysis: 2026-12-04
 ## Container layout — confirmed by parsing the image
 
 - NETGEAR CHK header length: `0x3A` (58 bytes)
-- Board string in CHK header: `U12H332T00_NETGEARHDR0`
+- Board string in CHK header: `U12H332T00_NETGEAR` (the field ends before the TRX `HDR0` magic)
 - Broadcom TRX container begins at offset `0x3A`.
 - TRX kernel offset: `0x1C` relative to TRX start; absolute image offset `0x56`.
 - TRX root filesystem offset: `0x20BDEC` relative to TRX start; absolute image offset `0x20BE26` (2,145,830).
@@ -46,6 +46,14 @@ This is the first major security finding. Before calling the router exploitable,
 
 The CHK header contains `U12H332T00_NETGEAR`, even though the official package is explicitly published for R6400v2. This is not sufficient evidence of a wrong firmware image. Public DD-WRT device code lists T00, T20 and T30 as accepted board-ID aliases for the R6400v2 family. The physical label/OTP board ID should still be confirmed before any flashing experiment.
 
+## Additional vendor security-advisory finding (June 2026)
+
+NETGEAR's June 2026 security advisory lists R6400v2 as End-of-Support for CVE-2026-9210, an authenticated local-network administrator input-validation issue that can permit unauthorized modification of router software/functionality. NETGEAR's table lists R6400v2 fixed version as 1.0.4.128 and marks it EoS, meaning no further security updates are planned.
+
+The analyzed image is version 1.0.5.128, which is numerically different and appears newer, but this alone does not prove that the CVE-2026-9210 fix is present: firmware version numbering can follow different release branches. We must compare the exact source patch or affected binaries between the 1.0.4.128 fixed release and the analyzed 1.0.5.128 image. Until then, classify this as a vendor-confirmed model-level advisory with image-level applicability unresolved, not as a confirmed vulnerability in this exact image.
+
+NETGEAR's GPL index lists source packages for R6400v2 1.0.5.128. Obtaining that exact archive is now the highest-priority next step.
+
 ## Current limitations
 
 - The SquashFS image has been structurally identified but has not yet been extracted file-by-file in this environment. The available container lacks `unsquashfs`; package installation could not reach Debian mirrors, and loop-mounting is unavailable.
@@ -53,7 +61,7 @@ The CHK header contains `U12H332T00_NETGEAR`, even though the official package i
 - No Wi-Fi calibration data, regulatory settings, driver versions or radio output-power settings have been changed.
 - A reproducible extractor/validator at `tools/extract_kernel.py` was run successfully against the supplied CHK: it reproduced the expected CHK SHA-256, kernel length and kernel SHA-256.
 - No firmware bytes have been modified; no custom image has been built.
-- The GPL source archive is listed by NETGEAR for R6400v2 1.0.5.128, but it has not yet been obtained locally.
+- The GPL source archive is listed by NETGEAR for R6400v2 1.0.5.128, but it has not yet been obtained locally. The June 2026 advisory's 1.0.4.128 fix level must be reconciled against this 1.0.5.128 image.
 
 ## Next technical steps
 
