@@ -27,7 +27,8 @@ Project goal: analyze and, where technically safe, improve the stock NETGEAR R64
 - Stock firmware ZIP is available in the working conversation, not committed to this repository.
 - The release notes say only that the firmware addresses security vulnerabilities; they do not enumerate the fixes.
 - GPL source archive has not been obtained.
-- Initial CHK identification and full filesystem extraction are still in progress.
+- CHK/TRX layout and kernel extraction are complete. The image contains Linux 2.6.36.4brcmarm+ built with GCC 4.5.3 / Buildroot 2012.02 on 2024-09-18. See `analysis/initial_static_analysis.md`.
+- SquashFS has been identified (4.0, XZ, 1,827 inodes, 128 KiB blocks) but file-by-file extraction is pending.
 
 ## Safety
 
