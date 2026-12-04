@@ -38,7 +38,7 @@ The LZMA-alone kernel payload was successfully decompressed from image offset `0
 
 ### Security significance
 
-The firmware image contains a Linux 2.6.36.4 kernel, a very old upstream kernel baseline. A 2024 vendor build timestamp does not mean the kernel code is current: it may include vendor patches, but those patches have not yet been audited.
+The firmware image contains a Linux 2.6.36.4 kernel, a very old upstream kernel baseline. The Linux kernel project's own development-process documentation records 2.6.36.4 as the final stable update for the 2.6.36 series; the release announcement dated 2011-02-17 explicitly says the series is end-of-life. A 2024 vendor build timestamp does not mean the kernel code is current: it may include vendor patches, but those patches have not yet been audited.
 
 This is the first major security finding. Before calling the router exploitable, we must inspect the vendor patch set/configuration and identify which kernel CVEs are actually applicable or backported. A full kernel jump is not a safe drop-in change because the firmware uses a Broadcom ARM platform and proprietary wireless components.
 
