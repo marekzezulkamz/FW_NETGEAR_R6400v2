@@ -45,3 +45,18 @@ Artifact: `r6400v2-1.0.5.128-rootfs-analysis` (GitHub Actions retention is limit
 - No component has been patched; no flashable image has been built.
 
 Detailed findings and the next audit steps are in [analysis/initial_static_analysis.md](analysis/initial_static_analysis.md).
+
+
+## Web UI and firewall audit
+
+A read-only discovery scanner is available at `tools/audit_web_firewall.py`. It indexes likely Block Sites / Block Services UI strings, CGI references, form/link actions, firewall and schedule references in an extracted rootfs. It does not execute firmware binaries or modify the image.
+
+Run it from the repository root:
+
+```sh
+python3 tools/audit_web_firewall.py /path/to/rootfs --out web-firewall-audit.json
+```
+
+This is a discovery index, not proof that a matched code path is active or that blocking works. The current documented contract and audit sequence are in [analysis/web-firewall-audit-plan.md](analysis/web-firewall-audit-plan.md).
+
+The helper path in `tools/analyze_firmware.sh` has also been corrected to resolve `extract_kernel.py` relative to the script. The GPL archive status is explicitly marked unverified; the script does not claim that a source archive was downloaded.
