@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 BASE="https://www.downloads.netgear.com/files"
-WORK="$PWD/work"
+WORK="$REPO_DIR/work"
 mkdir -p "$WORK"
 cd "$WORK"
 
@@ -13,7 +15,7 @@ CHK="$(find firmware -maxdepth 1 -name '*.chk' -print -quit)"
 test -n "$CHK"
 sha256sum "$CHK" | tee firmware.sha256
 
-echo "[2/7] Resolve exact-version GPL source URL from NETGEAR's live index"
+echo "[2/7] Inspect NETGEAR GPL index (do not assume a source archive is downloadable)"
 curl -fL --retry 3 "https://www.downloads.netgear.com/files/GDC/2649_GPLv1.html" -o gpl-index.html
 python3 - <<'PY'
 s=open('gpl-index.html',encoding='utf-8',errors='replace').read()
@@ -30,7 +32,7 @@ class P(HTMLParser):
 P().feed(s)
 PY
 mkdir -p gpl-source
-find gpl-source -maxdepth 3 -type f -printf '%p %s bytes\\n' | sort > gpl-file-list.txt
+printf "Exact 1.0.5.128 GPL archive has not been verified or downloaded.\\n" > gpl-file-list.txt
 
 echo "[3/7] Identify and extract SquashFS"
 python3 - "$CHK" <<'PY'
@@ -58,12 +60,12 @@ grep -RInaE 'OpenSSL|BusyBox|dnsmasq|dropbear|mini_httpd|httpd|Broadcom|wl[0-9]_
 find rootfs -type f -name '*.ko' -printf '%p %s bytes\n' | sort > kernel-modules.txt
 
 echo "[5/7] Extract kernel and inspect version"
-python3 ../../tools/extract_kernel.py "$CHK" -o kernel.bin
+python3 "$SCRIPT_DIR/extract_kernel.py" "$CHK" -o kernel.bin
 strings kernel.bin | grep -m 20 -E 'Linux version|gcc version|Buildroot|brcm|Broadcom|Northstar' > kernel-strings.txt || true
 
-echo "[6/7] Source-tree summary"
-find gpl-source -type f \( -name 'Makefile' -o -name 'Kconfig' -o -name '*.patch' -o -name '*.mk' \) | sort > source-build-files.txt
-grep -RInE '2\.6\.36|4\.5\.3|Buildroot|BCM4360|4360|wl.ko|CVE-' gpl-source 2>/dev/null > source-version-hits.txt || true
+echo "[6/7] Source-tree status (source audit blocked until exact GPL archive is obtained)"
+printf "No exact-version source tree available; no source build files inspected.\\n" > source-build-files.txt
+: > source-version-hits.txt
 
 echo "[7/7] Bundle analysis outputs (never include full rootfs or firmware)"
 mkdir -p output
