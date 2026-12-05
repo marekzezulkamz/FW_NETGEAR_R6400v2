@@ -47,6 +47,19 @@ jobs:
           sha256sum work/stock.chk
           test "$(sha256sum work/stock.chk | awk '{print $1}')" = "9e39f9bbc9294ef7f90506a32679b6bf0a5065f968ed9c08ec0e31948e1501c4"
 
+      - name: Probe matching NETGEAR GPL source archive
+        run: |
+          GPL_URL="https://www.downloads.netgear.com/files/GPL/R6400v2-V1.0.5.128_10.0.104_src.zip"
+          HTTP_CODE="$(curl --location --silent --show-error --output work/gpl-source.zip --write-out '%{http_code}' "$GPL_URL" || true)"
+          echo "Candidate GPL archive HTTP status: $HTTP_CODE"
+          if [[ "$HTTP_CODE" == "200" ]] && unzip -tq work/gpl-source.zip; then
+            echo "GPL archive is a valid ZIP:"
+            unzip -Z1 work/gpl-source.zip | head -n 80 | tee work/gpl-source-file-list.txt
+          else
+            rm -f work/gpl-source.zip
+            echo "Exact-version GPL archive was not confirmed at the candidate URL."
+          fi
+
       - name: Extract kernel and root filesystem
         run: |
           python3 tools/analyze_firmware.py work/stock.chk --out work
@@ -74,6 +87,20 @@ jobs:
           echo "Audit reports created:"
           ls -lh work/web-firewall-audit.json work/runtime-components-audit.txt
 
+      - name: Summarize static audit evidence
+        run: |
+          python3 - <<'PY'
+          import json
+          p = json.load(open("work/web-firewall-audit.json", encoding="utf-8"))
+          print("Web/firewall files with evidence:", p["files_with_relevant_evidence"])
+          for row in p["files"][:60]:
+              print("\\n" + row["path"])
+              for hit in row.get("matches", [])[:8]:
+                  print("  " + hit["token"] + " @ " + str(hit["offset"]) + ": " + hit["excerpt"])
+          PY
+          echo "## DNS / firewall / SSH candidate inventory"
+          grep -E '^### |^type:|^bytes:|^embedded evidence strings:|^  ' work/runtime-components-audit.txt | head -n 240
+
       - name: Assemble unchanged stock rootfs plus empty overlay
         run: |
           mkdir -p work/empty-overlay
@@ -89,6 +116,15 @@ jobs:
             work/firmware-metadata.json work/squashfs-superblock.txt \
             work/rootfs-inventory.txt work/target-abi-report.txt \
             work/web-firewall-audit.json work/runtime-components-audit.txt
+
+      - name: Upload matching GPL source archive when available
+        if: hashFiles('work/gpl-source.zip') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: r6400v2-1.0.5.128-gpl-source-candidate
+          path: work/gpl-source.zip
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload lab rootfs and audit reports
         uses: actions/upload-artifact@v4
