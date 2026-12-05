@@ -1,0 +1,62 @@
+name: R6400v2 firmware extraction and inventory
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/analyze-firmware.yml"
+      - "tools/analyze_firmware.py"
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install SquashFS tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools xz-utils file binutils
+
+      - name: Download official NETGEAR 1.0.5.128 firmware
+        run: |
+          curl --fail --location --retry 3 \
+            "https://www.downloads.netgear.com/files/GDC/R6400v2/R6400v2-V1.0.5.128_10.0.104.zip" \
+            -o firmware.zip
+          unzip -q firmware.zip -d package
+          find package -maxdepth 2 -type f -printf '%p %s bytes\\n'
+          CHK="$(find package -type f -name '*.chk' -print -quit)"
+          test -n "$CHK"
+          mkdir -p work
+          cp "$CHK" work/firmware.chk
+          sha256sum work/firmware.chk
+
+      - name: Extract and inspect SquashFS
+        run: |
+          python3 tools/analyze_firmware.py work/firmware.chk --out work
+          unsquashfs -s work/rootfs.sqfs | tee work/squashfs-superblock.txt
+          unsquashfs -no-xattrs -d work/rootfs work/rootfs.sqfs
+          python3 tools/inventory_rootfs.py work/rootfs > work/rootfs-inventory.txt
+          find work/rootfs -type f -print0 | xargs -0 file > work/file-types.txt
+          grep -RInaE 'OpenSSL|BusyBox|dnsmasq|dropbear|uhttpd|mini_httpd|httpd|Linux version|Broadcom' work/rootfs \
+            --binary-files=without-match > work/version-strings.txt || true
+          tar -czf r6400v2-rootfs-analysis.tar.gz work/rootfs work/*.txt work/*.json
+
+      - name: Upload analysis artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: r6400v2-1.0.5.128-rootfs-analysis
+          path: |
+            r6400v2-rootfs-analysis.tar.gz
+            work/firmware-metadata.json
+            work/rootfs-inventory.txt
+            work/squashfs-superblock.txt
+            work/file-types.txt
+            work/version-strings.txt
+          if-no-files-found: error
+          retention-days: 14
