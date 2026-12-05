@@ -1,0 +1,86 @@
+name: R6400v2 lab rootfs build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/lan-ssh-prep
+    paths:
+      - ".github/workflows/build-lab-rootfs.yml"
+      - "tools/analyze_firmware.py"
+      - "tools/inventory_rootfs.py"
+      - "tools/assemble_rootfs.sh"
+      - "firmware-overlay/rootfs/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-rootfs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install firmware analysis tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools xz-utils file binutils unzip
+
+      - name: Download and verify exact stock firmware
+        run: |
+          curl --fail --location --retry 3 \
+            "https://www.downloads.netgear.com/files/GDC/R6400v2/R6400v2-V1.0.5.128_10.0.104.zip" \
+            -o stock.zip
+          unzip -q stock.zip -d stock
+          CHK="$(find stock -type f -name '*.chk' -print -quit)"
+          test -n "$CHK"
+          mkdir work
+          cp "$CHK" work/stock.chk
+          echo "Stock CHK:"
+          sha256sum work/stock.chk
+          test "$(sha256sum work/stock.chk | awk '{print $1}')" = "9e39f9bbc9294ef7f90506a32679b6bf0a5065f968ed9c08ec0e31948e1501c4"
+
+      - name: Extract kernel and root filesystem
+        run: |
+          python3 tools/analyze_firmware.py work/stock.chk --out work
+          unsquashfs -s work/rootfs.sqfs | tee work/squashfs-superblock.txt
+          unsquashfs -no-xattrs -d work/stock-rootfs work/rootfs.sqfs
+          python3 tools/inventory_rootfs.py work/stock-rootfs > work/rootfs-inventory.txt
+
+      - name: Identify target ABI, libc and existing SSH components
+        run: |
+          {
+            echo "## Kernel"
+            strings work/kernel.bin | grep -m 3 '^Linux version ' || true
+            echo "## ELF executables and shared objects"
+            find work/stock-rootfs -type f -print0 | xargs -0 file | grep -E 'ELF|shared object' || true
+            echo "## Dynamic loaders and C libraries"
+            find work/stock-rootfs \( -type f -o -type l \) | grep -E '/(ld[^/]*\.so|libc\.so|libuClibc[^/]*|libc\.so\.[0-9]+)$' || true
+            echo "## Existing SSH-related files"
+            find work/stock-rootfs -iname '*dropbear*' -o -iname '*ssh*' -o -iname '*authorized_keys*'
+          } | tee work/target-abi-report.txt
+
+      - name: Assemble unchanged stock rootfs plus empty overlay
+        run: |
+          mkdir -p work/empty-overlay
+          # Build a separate staging tree; the stock extraction remains immutable.
+          tools/assemble_rootfs.sh work/stock-rootfs work/empty-overlay work/lab-rootfs
+          test -d work/lab-rootfs/bin
+          test -s work/lab-rootfs.manifest.sha256
+
+      - name: Package reproducible lab analysis artifact
+        run: |
+          tar -czf r6400v2-lab-rootfs.tar.gz \
+            work/lab-rootfs work/lab-rootfs.manifest.sha256 \
+            work/firmware-metadata.json work/squashfs-superblock.txt \
+            work/rootfs-inventory.txt work/target-abi-report.txt
+
+      - name: Upload lab rootfs and audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: r6400v2-1.0.5.128-lab-rootfs
+          path: r6400v2-lab-rootfs.tar.gz
+          if-no-files-found: error
+          retention-days: 14
