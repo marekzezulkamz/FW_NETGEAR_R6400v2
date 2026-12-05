@@ -112,3 +112,27 @@ This exact URL was probed through the available web retrieval interface, but the
 The official GPL index still lists R6400v2 1.0.5.128, but renders the version as plain text without a visible link. The older 1.0.4.120 archive pattern is documented by a community write-up. No source archive has been downloaded, unpacked or compared.
 
 The next safe step is to obtain a definitive HTTP status and content length for the candidate URL from a normal download-capable environment, then verify the archive contents and checksums before relying on it.
+
+
+## Vendor security-advisory cross-check — 2026-12-05
+
+A review of NETGEAR's published advisories identified the following model-level fixes relevant to R6400v2. This is a release-threshold comparison only; it is not proof that every fix is present in the extracted 1.0.5.128 binaries.
+
+| Advisory | NETGEAR-stated R6400v2 fixed version | Status relative to analyzed 1.0.5.128 |
+|---|---:|---|
+| PSV-2021-0204 / CVE-2021-40847, remote code execution | 1.0.4.120 | Later version; patch expected, binary/source verification pending |
+| PSV-2021-0128, post-authentication stack overflow | 1.0.4.118 | Later version; patch expected, verification pending |
+| PSV-2021-0035, security misconfiguration | 1.0.4.118 | Later version; patch expected, verification pending |
+| PSV-2021-0325 / CVE-2022-27645, information disclosure | 1.0.4.126 | Later version; patch expected, verification pending |
+| PSV-2021-0263, pre-authentication command injection | 1.0.4.122 | Later version; patch expected, verification pending |
+| PSV-2020-0596, stored XSS | 1.0.4.126 | Later version; patch expected, verification pending |
+| June 2026 advisory CVE-2026-9210, authenticated administrator can modify router software/functionality | 1.0.4.128 (EoS) | 1.0.5.128 is numerically later, but source/binary patch presence is not yet verified |
+| June 2026 advisory CVE-2026-0417, authenticated administrator can tamper with router integrity | 1.0.4.128 (EoS) | 1.0.5.128 is numerically later, but source/binary patch presence is not yet verified |
+
+The June 2026 advisory explicitly lists R6400v2 for both CVE-2026-9210 and CVE-2026-0417 and lists 1.0.4.128 as its fixed version while marking the model End-of-Support. It does not list 1.0.5.128 as a separate fixed version. Therefore, do not claim either CVE is confirmed in 1.0.5.128, and do not claim the 1.0.5.128 image contains the fixes until the relevant handler/code paths are compared.
+
+NETGEAR's 1.0.5.128 release note itself only says that the release addresses security vulnerabilities; it does not enumerate CVEs. The advisories above establish useful audit targets, especially the web-management/input-validation code. Exact source archive acquisition and code-level comparison remain blockers.
+
+A community report dated 2025-01-27 describes intermittent WAN connectivity after upgrading to 1.0.5.128. This is one user report, not a confirmed firmware defect or reproducible test result; retain it only as a regression-test scenario for WAN reconnect/DHCP/PPPoE stability.
+
+No advisory threshold comparison replaces component-version inspection or a test on the target hardware.
