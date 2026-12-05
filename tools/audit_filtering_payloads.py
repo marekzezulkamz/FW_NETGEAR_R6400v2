@@ -65,10 +65,9 @@ def main() -> None:
                 out.append("### member inventory")
                 for m in members:
                     out.append(f"{m.size:>10}  {m.name}")
-                out.append("### relevant text/config/script contents")
-                emitted = 0
                 # Extract printable strings from the GUSTER daemon and its
                 # handler/firewall components to identify TLS/SNI/HTTP behavior.
+                out.append("### binary strings")
                 binary_targets = (
                     "bitdefender/bin/bdgusterd",
                     "bitdefender/lib/handlers/libbdgusterhandlers.so",
@@ -86,7 +85,7 @@ def main() -> None:
                     data = f.read()
                     out.append(f"### binary strings: {m.name} ({m.size} bytes, sha256={hashlib.sha256(data).hexdigest()})")
                     emitted = 0
-                    for item in re.findall(rb"[\\x20-\\x7e]{5,}", data):
+                    for item in re.findall(rb"[\x20-\x7e]{5,}", data):
                         value = clean(item.decode("ascii", "replace"))
                         if re.search(r"(?i)(https?|tls|ssl|sni|x509|certificate|domain|hostname|block|filter|proxy|guster|iptables|nfqueue|original_dst|443|url|dns)", value):
                             out.append("  " + value[:400])
@@ -181,13 +180,13 @@ def main() -> None:
             if line == "### member inventory":
                 in_inventory = True
                 continue
-            if line == "### relevant text/config/script contents":
+            if line in ("### binary strings", "### relevant text/config/script contents"):
                 in_inventory = False
                 print(line)
                 continue
             if in_inventory:
                 continue
-            if line.startswith("#### ") or (not line.startswith("### ") and RELEVANT.search(line)):
+            if line.startswith("#### ") or line.startswith("### binary strings:") or (not line.startswith("### ") and RELEVANT.search(line)):
                 print(line)
                 emitted += 1
                 if emitted >= 240:
