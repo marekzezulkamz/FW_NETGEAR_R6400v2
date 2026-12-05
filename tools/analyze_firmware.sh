@@ -56,3 +56,5 @@ echo "[7/7] Bundle analysis outputs (never include full rootfs or firmware)"
 mkdir -p output
 cp firmware.sha256 squashfs-superblock.txt gpl-file-list.txt file-types.txt component-candidates.txt service-strings.txt kernel-modules.txt kernel-strings.txt source-build-files.txt source-version-hits.txt output/
 tar -czf output/reports-and-inventory.tar.gz output
+
+# Triggered analysis run after workflow registration.
