@@ -60,3 +60,15 @@ python3 tools/audit_web_firewall.py /path/to/rootfs --out web-firewall-audit.jso
 This is a discovery index, not proof that a matched code path is active or that blocking works. The current documented contract and audit sequence are in [analysis/web-firewall-audit-plan.md](analysis/web-firewall-audit-plan.md).
 
 The helper path in `tools/analyze_firmware.sh` has also been corrected to resolve `extract_kernel.py` relative to the script. The official GPL index does list 1.0.5.128 for R6400v2, but its entry is plain text with no direct archive link. The exact archive remains unidentified; the script does not claim that source code was downloaded.
+
+
+## LAN-only SSH preparation
+
+The user requested direct SSH administration of the router itself only (no forwarding or jump-host function). Preparation is isolated on branch [`feature/lan-ssh-prep`](https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/tree/feature/lan-ssh-prep).
+
+- Build helper: [`tools/build_dropbear.sh`](tools/build_dropbear.sh)
+- Inactive overlay contract: [`firmware-overlay/ssh/README.md`](firmware-overlay/ssh/README.md)
+- Default-off example config: [`firmware-overlay/ssh/ssh.conf.example`](firmware-overlay/ssh/ssh.conf.example)
+- Build preparation and remaining gates: [`analysis/lan-ssh-build-preparation.md`](analysis/lan-ssh-build-preparation.md)
+
+These are preparation files only. Dropbear has not been compiled or integrated, and no active init script, firewall rule, or flashable image has been created. The exact toolchain, libc ABI, interface names, firewall order, and authenticated UI/CGI integration must be verified first.

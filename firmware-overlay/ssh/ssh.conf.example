@@ -1,0 +1,7 @@
+# Example only. Not consumed by the stock firmware.
+# The eventual UI/CGI backend must validate and persist these values.
+SSH_ENABLE=0
+SSH_PORT=22
+SSH_AUTH_MODE=publickey
+SSH_ALLOW_FORWARDING=0
+SSH_LISTEN_SCOPE=lan-only
