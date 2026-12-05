@@ -1,0 +1,2 @@
+This directory is the rootfs-relative overlay root consumed by tools/assemble_rootfs.sh.
+Keep it empty until target paths and runtime integration are verified.
