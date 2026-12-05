@@ -40,6 +40,7 @@ Artifact: `r6400v2-1.0.5.128-rootfs-analysis` (GitHub Actions retention is limit
 
 - Exact versions and patch status of BusyBox, OpenSSL, dnsmasq, Dropbear/SSH and the HTTP server still need confirmation.
 - Init scripts, default listeners, ELF dependencies and kernel configuration have not yet been audited.
+- NETGEAR advisories identify historical fixes at 1.0.4.118–1.0.4.126 and two 2026 advisories (CVE-2026-9210 / CVE-2026-0417) listing 1.0.4.128 as fixed; whether the exact 1.0.5.128 image contains those latter fixes still requires code-level verification.
 - The exact matching GPL source archive has not yet been obtained and compared.
 - No component has been patched; no flashable image has been built.
 
