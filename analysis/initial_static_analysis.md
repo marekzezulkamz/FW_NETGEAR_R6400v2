@@ -70,3 +70,29 @@ NETGEAR's GPL index lists source packages for R6400v2 1.0.5.128. Obtaining that 
 3. Identify the Broadcom wireless driver modules and radio configuration for 2.4/5 GHz.
 4. Compare embedded components against vendor advisories and upstream CVE data.
 5. Separate safe userspace hardening from kernel/driver changes requiring the matching vendor source/toolchain.
+
+
+## Root filesystem extraction — completed 2026-12-05
+
+A reproducible GitHub Actions run successfully downloaded the official NETGEAR 1.0.5.128 package, verified the extracted CHK SHA-256 against the supplied baseline, carved the SquashFS partition, and extracted the filesystem with `unsquashfs`.
+
+Confirmed extraction results:
+
+- CHK SHA-256: `9e39f9bbc9294ef7f90506a32679b6bf0a5065f968ed9c08ec0e31948e1501c4` (exact baseline match).
+- SquashFS SHA-256: `eb3757e39b1a95e6999469ca874257b5ae7879b11adfcfff6b28ce7a9e8d6461`.
+- SquashFS: 4.0, XZ, 128 KiB blocks, 1,827 inodes, 153 fragments, 2 xattr IDs.
+- Extracted tree: 1,435 regular files and 287 symbolic links.
+- Expanded extracted tree occupies approximately 147 MiB.
+- Proprietary Broadcom wireless module is present at `lib/modules/2.6.36.4brcmarm+/kernel/drivers/net/wl/wl.ko`, size approximately 4.4 MiB. This confirms why replacing the kernel/platform stack is a high-risk route.
+- The root filesystem contains a 17 MiB `www` tree, 21 MiB `opt/bit/bitdefender.tar`, and large vendor libraries including `libreadycloud.so` and `rclibrary.so`. Their purpose and versions still require inspection.
+
+The successful extraction artifact is attached to GitHub Actions run:
+https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions/runs/47491953841
+
+Artifact name: `r6400v2-1.0.5.128-rootfs-analysis` (retention 14 days). It contains the extracted rootfs archive, file inventory, file-type report, superblock metadata and version-string scan.
+
+## Important analysis caveat
+
+The first two extraction attempts failed because the initial parser used `lzma.decompress()` on a padded LZMA payload and a later workflow checkout did not yet contain the corrected script. The corrected parser now uses `LZMADecompressor` and validates the declared uncompressed kernel length. The successful run is the one above, at commit `e9f7c278b4ac15e58c458ddc92b3121575ad2a23`.
+
+The GPL source archive has not yet been downloaded or audited. No component has been patched and no flashable firmware has been built.
