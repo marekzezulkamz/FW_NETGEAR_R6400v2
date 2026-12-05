@@ -13,6 +13,8 @@ on:
       - "tools/analyze_firmware.py"
       - "tools/inventory_rootfs.py"
       - "tools/assemble_rootfs.sh"
+      - "tools/audit_runtime_components.py"
+      - "tools/audit_web_firewall.py"
       - "firmware-overlay/rootfs/**"
 
 permissions:
@@ -65,6 +67,13 @@ jobs:
             find work/stock-rootfs -iname '*dropbear*' -o -iname '*ssh*' -o -iname '*authorized_keys*'
           } | tee work/target-abi-report.txt
 
+      - name: Audit web filtering, DNS, firewall and SSH implementation
+        run: |
+          python3 tools/audit_web_firewall.py work/stock-rootfs --out work/web-firewall-audit.json
+          python3 tools/audit_runtime_components.py work/stock-rootfs --out work/runtime-components-audit.txt
+          echo "Audit reports created:"
+          ls -lh work/web-firewall-audit.json work/runtime-components-audit.txt
+
       - name: Assemble unchanged stock rootfs plus empty overlay
         run: |
           mkdir -p work/empty-overlay
@@ -78,7 +87,8 @@ jobs:
           tar -czf r6400v2-lab-rootfs.tar.gz \
             work/lab-rootfs work/lab-rootfs.manifest.sha256 \
             work/firmware-metadata.json work/squashfs-superblock.txt \
-            work/rootfs-inventory.txt work/target-abi-report.txt
+            work/rootfs-inventory.txt work/target-abi-report.txt \\
+            work/web-firewall-audit.json work/runtime-components-audit.txt
 
       - name: Upload lab rootfs and audit reports
         uses: actions/upload-artifact@v4
