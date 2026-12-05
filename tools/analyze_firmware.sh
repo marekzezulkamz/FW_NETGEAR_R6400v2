@@ -13,11 +13,20 @@ CHK="$(find firmware -maxdepth 1 -name '*.chk' -print -quit)"
 test -n "$CHK"
 sha256sum "$CHK" | tee firmware.sha256
 
-echo "[2/7] Download exact-version GPL source archive"
-curl -fL --retry 3 "$BASE/GPL/R6400v2-V1.0.5.128_10.0.104_src.zip" -o gpl-source.zip
+echo "[2/7] Resolve exact-version GPL source URL from NETGEAR's live index"
+curl -fL --retry 3 "https://www.downloads.netgear.com/files/GDC/2649_GPLv1.html" -o gpl-index.html
+python3 - <<'PY'
+import re
+s=open('gpl-index.html',encoding='utf-8',errors='replace').read()
+p=s.find('R6400v2')
+print('Index context:',s[max(0,p-1000):p+2500])
+if p < 0:
+    raise SystemExit('R6400v2 not found in current GPL index')
+for href in re.findall(r'href=["\\']([^"\\']+)["\\']',s[max(0,p-5000):p+12000],re.I):
+    print('NEARBY_HREF:',href)
+PY
 mkdir -p gpl-source
-unzip -oq gpl-source.zip -d gpl-source
-find gpl-source -maxdepth 3 -type f -printf '%p %s bytes\n' | sort > gpl-file-list.txt
+find gpl-source -maxdepth 3 -type f -printf '%p %s bytes\\n' | sort > gpl-file-list.txt
 
 echo "[3/7] Identify and extract SquashFS"
 python3 - "$CHK" <<'PY'
