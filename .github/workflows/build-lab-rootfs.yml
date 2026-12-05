@@ -14,6 +14,7 @@ on:
       - "tools/inventory_rootfs.py"
       - "tools/assemble_rootfs.sh"
       - "tools/audit_runtime_components.py"
+      - "tools/audit_filtering_deep.py"
       - "tools/audit_web_firewall.py"
       - "firmware-overlay/rootfs/**"
 
@@ -84,8 +85,9 @@ jobs:
         run: |
           python3 tools/audit_web_firewall.py work/stock-rootfs --out work/web-firewall-audit.json
           python3 tools/audit_runtime_components.py work/stock-rootfs --out work/runtime-components-audit.txt
+          python3 tools/audit_filtering_deep.py work/stock-rootfs --out work/filtering-deep-audit.txt
           echo "Audit reports created:"
-          ls -lh work/web-firewall-audit.json work/runtime-components-audit.txt
+          ls -lh work/web-firewall-audit.json work/runtime-components-audit.txt work/filtering-deep-audit.txt
 
       - name: Summarize static audit evidence
         run: |
@@ -115,7 +117,8 @@ jobs:
             work/lab-rootfs work/lab-rootfs.manifest.sha256 \
             work/firmware-metadata.json work/squashfs-superblock.txt \
             work/rootfs-inventory.txt work/target-abi-report.txt \
-            work/web-firewall-audit.json work/runtime-components-audit.txt
+            work/web-firewall-audit.json work/runtime-components-audit.txt \
+            work/filtering-deep-audit.txt
 
       - name: Upload matching GPL source archive when available
         if: hashFiles('work/gpl-source.zip') != ''
