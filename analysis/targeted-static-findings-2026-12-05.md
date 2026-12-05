@@ -65,6 +65,27 @@ https://community.netgear.com/discussions/home-wifi-routers-general/how-to-block
 This matches the HTTP URL-filter function names and the fact that HTTPS encrypts URL paths and page content. The legacy feature should not be assumed to inspect arbitrary HTTPS traffic.
 
 
+
+### 2.4 ARM disassembly confirms the legacy URL filter parses plaintext HTTP
+
+The latest read-only ARM disassembly of the exact stock module
+`/lib/modules/2.6.36.4brcmarm+/kernel/lib/acos_nat.ko` provides stronger evidence than symbol names alone:
+
+- `FW_HTTPURLFilterInspect` at text address `0x4a08` reads the IPv4/TCP packet payload, checks for an HTTP request method marker, searches the request text, then invokes `Get_URL_Host_String` and compares extracted host/path strings against the configured keyword table using case-insensitive string searches (`acosNat_Stristr`).
+- The module's `.rodata.str1.1` contains the literal strings `HOST`, `Host:`, and ` HTTP/1` alongside the HTTP filtering code.
+- `extract_url` at `0x60a4` searches a textual HTTP request target, finds the CRLF line ending, and copies the request-target text into a 1 KiB buffer. This is a plaintext HTTP parser, not a TLS record or ClientHello parser.
+- `Nat_HTTPURLFilterProcessOutPacket` at `0x557c` and its second variant call the URL-filter inspection path from the outbound TCP packet-processing code. The function also checks the configured trusted-IP exception before applying filtering.
+- The module contains no identified TLS ClientHello/SNI parser in this path. The strings and control flow inspected are HTTP request/header parsing; HTTPS payloads are encrypted TLS records and do not contain a plaintext HTTP `Host:` header.
+
+Conclusion: the stock legacy Block Sites keyword/domain feature is **not a general HTTPS filter**. The disassembly directly supports HTTP request inspection, not arbitrary HTTPS hostname/path inspection. Do not attempt to enable HTTPS blocking by simply changing the existing UI flag or keyword list. A separate domain-aware path (e.g. DNS policy enforcement with explicit IPv4/IPv6 and encrypted-DNS limitations) is required. No TLS interception/MITM is justified or needed for the planned design.
+
+The disassembly outputs are preserved in the successful lab artifact from workflow run `47505558624`, artifact `15926482168`; selected files:
+- `work/urlfilter-kernel/acos_nat.ko.FW_HTTPURLFilterInspect.asm`
+- `work/urlfilter-kernel/acos_nat.ko.Nat_HTTPURLFilterProcessOutPacket.asm`
+- `work/urlfilter-kernel/acos_nat.ko.Nat_HTTPURLFilterProcessOutPacket2.asm`
+- `work/urlfilter-kernel/acos_nat.ko.extract_url.asm`
+- `work/urlfilter-kernel/urlfilter-kernel-audit.txt`
+
 ## 3. DNS engine constraint discovered in the stock image
 
 The stock `/usr/sbin/dnsmasq` binary contains the version string `dnsmasq-2.78`. It also contains the exact diagnostic:
