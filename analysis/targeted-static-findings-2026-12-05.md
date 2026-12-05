@@ -44,11 +44,14 @@ However, the strings in `acos_service` are adjacent to commands that load/start 
 
 ### 2.2 Circle filtering has a separate IP-set redirect path for both HTTP and HTTPS
 
-The stock rootfs includes `/bin/startcircle` (3,618 bytes). Static strings in that script show it:
+The stock rootfs includes `/bin/startcircle` (3,618 bytes). The script sets `DIR=/mnt/shares/usr/bin`, so its Circle payload is expected from a separate mounted share; the script's presence alone does not prove Circle is installed or active. Static commands in that script show it:
 - loads `ip_set.ko`, `xt_set.ko`, and the `ip_set_hash_ip`, `ip_set_hash_net`, `ip_set_hash_ipportip` modules;
 - creates a `circleservers` IP set and uses a `filtered` IP set;
-- redirects TCP port 80 **and** TCP port 443 for destinations matching `filtered` to a local REDIRECT path;
-- sets up Circle service processes and updater scripts.
+- creates `filtered` as `hash:ip,port,ip timeout 60`, matching destination IP, destination port and source/client IP;
+- rejects matching TCP connections with TCP reset and drops matching UDP;
+- redirects matching TCP port 80 **and** TCP port 443 to a local REDIRECT path;
+- redirects LAN UDP/53 to a local resolver; its IPv6 UDP/53 redirect line is commented out;
+- sets up Circle service processes and updater scripts, and disables IPv6 forwarding at the end of the script.
 
 This is meaningful evidence that the firmware contains a separate Circle parental-control mechanism that can act on IP-set-selected HTTPS connections. It is not evidence that the legacy Block Sites keyword engine does the same thing. IP-based matching also does not identify a hostname when many domains share an IP, and the actual Circle runtime path still needs to be traced/tested.
 
@@ -60,6 +63,19 @@ The `/usr/sbin/httpd` binary contains `FW_HTTPURLFilterInspect*`, `Nat_HTTPURLFi
 https://community.netgear.com/discussions/home-wifi-routers-general/how-to-block-a-specific-site/1213084/replies/1214051
 
 This matches the HTTP URL-filter function names and the fact that HTTPS encrypts URL paths and page content. The legacy feature should not be assumed to inspect arbitrary HTTPS traffic.
+
+
+## 3. DNS engine constraint discovered in the stock image
+
+The stock `/usr/sbin/dnsmasq` binary contains the version string `dnsmasq-2.78`. It also contains the exact diagnostic:
+
+`recompile with HAVE_IPSET defined to enable ipset directives`
+
+In dnsmasq's option parser, that diagnostic is inside the `#ifndef HAVE_IPSET` compile-time branch. Its presence in the shipped binary is strong evidence that this build was compiled **without DNS-to-ipset directive support**. The option list extracted from the binary likewise does not advertise `ipset`.
+
+Reference for the conditional in dnsmasq's source: https://fossies.org/linux/dnsmasq/src/option.c (case `LOPT_IPSET`, `#ifndef HAVE_IPSET`).
+
+Practical consequence: the stock Circle/Bitdefender IP-set machinery exists, but do not assume dnsmasq can populate those sets using `ipset=/domain/set`. That would require a separately verified resolver-side helper or a rebuilt compatible dnsmasq. DNS-based sinkhole/domain answers remain a separate possible path; its config injection, IPv6 behavior, cache semantics and startup order still need inspection.
 
 
 ## 4. SSH-related files are likely mDNS service advertisements, not SSH daemons
@@ -75,18 +91,6 @@ Their content uses Avahi/mDNS service descriptors:
 - service type `_sftp-ssh._tcp`, port 22.
 
 These XML service records advertise an SSH/SFTP service on the local network; they are not init scripts or SSH server binaries. The initial filename search found no `dropbear`, `sshd` or `authorized_keys` paths. This makes it important to inspect the full service discovery setup and all executable strings before concluding whether any SSH daemon is bundled under a non-obvious name. No working SSH server has been verified.
-
-## 3. DNS engine constraint discovered in the stock image
-
-The stock `/usr/sbin/dnsmasq` binary contains the version string `dnsmasq-2.78`. It also contains the exact diagnostic:
-
-`recompile with HAVE_IPSET defined to enable ipset directives`
-
-In dnsmasq's option parser, that diagnostic is inside the `#ifndef HAVE_IPSET` compile-time branch. Its presence in the shipped binary is strong evidence that this build was compiled **without DNS-to-ipset directive support**. The option list extracted from the binary likewise does not advertise `ipset`.
-
-Reference for the conditional in dnsmasq's source: https://fossies.org/linux/dnsmasq/src/option.c (case `LOPT_IPSET`, `#ifndef HAVE_IPSET`).
-
-Practical consequence: the stock Circle/Bitdefender IP-set machinery exists, but do not assume dnsmasq can populate those sets using `ipset=/domain/set`. That would require a separately verified resolver-side helper or a rebuilt compatible dnsmasq. DNS-based sinkhole/domain answers remain a separate possible path; its config injection, IPv6 behavior, cache semantics and startup order still need inspection.
 
 ## 5. GPL source probe
 
@@ -109,8 +113,8 @@ Result: HTTP 404. The workflow did not upload a GPL source artifact. This proves
 ## 7. Current status
 
 - Static evidence now identifies the original Block Sites API in `httpd`.
-- The observed port-443 DNAT rule is tied to the two current routerlogin.net addresses; it is not proof of general HTTPS URL filtering.
+- The observed port-443 DNAT templates match only two fixed addresses currently listed for `www.routerlogin.net`; their exact caller/purpose remains unresolved and they are not proof of general HTTPS URL filtering.
 - Existing SSH-named XML files are mDNS service descriptors, not proven daemon components.
 - Exact GPL archive candidate returned 404.
-- Targeted deep audit completed successfully: 97 files had relevant evidence. A second payload inspection for the Circle script and Bitdefender tar is being added to GitHub Actions.
+- Targeted deep audit completed successfully: 97 files had relevant evidence. The Circle/Bitdefender payload inspector is now wired into the lab workflow; its latest full run and older GPL probes are pending.
 - No custom firmware, active SSH service, HTTPS blocking code, or flashable CHK image exists.
