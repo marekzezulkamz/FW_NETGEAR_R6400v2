@@ -1,4 +1,5 @@
 name: R6400v2 lab rootfs build
+# Triggered on the development branch; output is an analysis artifact, never a flashable CHK.
 
 on:
   workflow_dispatch:
