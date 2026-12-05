@@ -72,3 +72,8 @@ The user requested direct SSH administration of the router itself only (no forwa
 - Build preparation and remaining gates: [`analysis/lan-ssh-build-preparation.md`](analysis/lan-ssh-build-preparation.md)
 
 These are preparation files only. Dropbear has not been compiled or integrated, and no active init script, firewall rule, or flashable image has been created. The exact toolchain, libc ABI, interface names, firewall order, and authenticated UI/CGI integration must be verified first.
+
+
+## AI handoff / project transfer
+
+For another AI agent or developer taking over this work, start with the complete project handoff: [docs/AI_HANDOFF.md](docs/AI_HANDOFF.md). It explains GitHub connection/clone access, branch selection, verified firmware facts, workflow artifacts, SSH and HTTPS-blocking requirements, current blockers, and mandatory safety rules.
