@@ -1,0 +1,242 @@
+# AI handoff — NETGEAR R6400v2 custom firmware
+
+Last updated: 2026-12-05  
+Repository: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2  
+Working branch: `feature/lan-ssh-prep`  
+Baseline branch: `main`
+
+This document is the handoff point for another AI agent. Read it together with the linked analysis files before changing anything.
+
+## 1. How to connect to the repository
+
+### Preferred: GitHub connection inside the AI product
+1. Sign in to the AI product with the GitHub account that has access to this repository.
+2. Enable/connect the GitHub integration (sometimes called GitHub connector or GitHub app).
+3. Grant it access to **marekzezulkamz/FW_NETGEAR_R6400v2**. If repository selection is offered, select this repository explicitly.
+4. Ask the agent to open the repository and work on branch `feature/lan-ssh-prep`.
+5. The agent should verify it can read the repository before attempting any write. For commits, it needs repository Contents: Read and write permission. For Actions inspection it needs Actions: Read; triggering/rerunning workflows requires the relevant Actions write permission.
+
+The exact UI varies by AI product. Do not assume that merely pasting the URL grants access. The user must authorize the GitHub connection.
+
+### Alternative: local Git clone
+Use a terminal on a machine where GitHub access is already authenticated:
+
+```bash
+git clone https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2.git
+cd FW_NETGEAR_R6400v2
+git fetch --all --prune
+git switch feature/lan-ssh-prep
+git pull --ff-only origin feature/lan-ssh-prep
+```
+
+For a private repository, HTTPS clone requires an authenticated Git credential manager or a GitHub token supplied securely by the user. Never put a token in a URL, source file, commit, issue, chat transcript, or this handoff document. SSH clone is also possible if the user's SSH key is already registered with GitHub.
+
+### Direct links
+- Repository: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2
+- Working branch: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/tree/feature/lan-ssh-prep
+- Main branch: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/tree/main
+- Actions: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions
+- Latest successful lab workflow run (run ID `47503663588`): https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions/runs/47503663588
+- Latest lab artifact: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions/runs/47503663588/artifacts/15925292841
+
+## 2. Project goal and user requirements
+
+Target device: **NETGEAR R6400v2**.  
+Exact stock firmware baseline: **1.0.5.128_10.0.104**.  
+Original package name: `R6400v2-V1.0.5.128_10.0.104.zip`.
+
+The goal is to investigate and safely improve the stock NETGEAR firmware while retaining:
+- the original NETGEAR web administration interface;
+- the proprietary Broadcom wireless driver and firmware;
+- existing router functions and configuration compatibility.
+
+Do **not** replace the firmware with OpenWrt. Do not spend time on obsolete firmware 1.0.4.128. The user wants work on the exact 1.0.5.128_10.0.104 baseline.
+
+Two requested improvements:
+1. Add optional, secure **LAN-only SSH administration to the router itself**.
+2. Repair/improve the stock **Block Sites** functionality because legacy URL/keyword blocking is unreliable for modern HTTPS websites.
+
+The user prefers concrete technical progress and autonomous investigation. Ask only when an actual decision or missing user input blocks safe progress. Do not claim background work continues between conversations.
+
+## 3. Verified stock firmware facts
+
+- CHK image size: 47,657,018 bytes.
+- CHK SHA-256: `9e39f9bbc9294ef7f90506a32679b6bf0a5065f968ed9c08ec0e31948e1501c4`.
+- Board ID: `U12H332T00_NETGEAR`.
+- Kernel absolute offset: 86 (`0x56`).
+- Kernel size: 5,276,608 bytes.
+- Kernel SHA-256: `f97e0ddd9ea910d5aa6a6dcd5926b3667e0b681d3f363d28660269bd8e20fd2e`.
+- Kernel: Linux `2.6.36.4brcmarm+`, GCC 4.5.3 / Buildroot 2012.02, build date 2024-09-18.
+- Rootfs absolute offset: 2,145,830 (`0x20be26`).
+- Rootfs bytes used: 45,507,146.
+- Rootfs SHA-256: `eb3757e39b1a95e6999469ca874257b5ae7879b11adfcfff6b28ce7a9e8d6461`.
+- Filesystem: SquashFS 4.0, XZ compression, 131,072-byte blocks.
+- Expanded root filesystem: about 147 MB, 1,435 regular files and 287 symlinks.
+- Broadcom wireless module: `/lib/modules/2.6.36.4brcmarm+/kernel/drivers/net/wl/wl.ko` (about 4.4 MB). Preserve it.
+- ABI evidence: ARM EABI5; dynamically linked target programs use `/lib/ld-uClibc.so.0`; target libc path `/lib/libc.so.0`.
+
+These values were extracted from the exact stock image and checked by GitHub Actions. Do not substitute values from another R6400 variant or firmware release.
+
+## 4. Current build and analysis state
+
+Latest workflow run:
+- Run ID: `47503663588`
+- Commit: `20b2f828722d5d12c8b800454e3dbd33cf468c31`
+- Workflow: `.github/workflows/build-lab-rootfs.yml`
+- Result: **SUCCESS**.
+- Artifact ID: `15925292841`
+- Artifact name: `r6400v2-1.0.5.128-lab-rootfs`
+- Artifact link: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions/runs/47503663588/artifacts/15925292841
+
+The run completed the following steps successfully:
+- downloaded and verified the exact stock firmware;
+- extracted kernel and root filesystem;
+- identified target ABI/libc and searched for existing SSH components;
+- audited web UI, firewall, DNS and SSH evidence;
+- generated a web/firewall audit with 593 evidence records (`work/web-firewall-audit.json`);
+- generated runtime component inventory with 25 records (`work/runtime-components-audit.txt`);
+- assembled an unchanged stock rootfs plus an empty overlay;
+- uploaded the lab rootfs and audit reports.
+
+The conditional GPL-source upload step was **skipped**. This does not, by itself, prove why the candidate archive was unavailable. Inspect the workflow log and exact HTTP/ZIP validation output before concluding whether the archive exists.
+
+The artifact is a **lab rootfs and analysis output**, not a firmware update. The workflow explicitly stops before creating a flashable NETGEAR CHK image.
+
+Earlier successful extraction run:
+- https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions/runs/47491953841
+- Artifact name: `r6400v2-1.0.5.128-rootfs-analysis`
+- Artifact ID: `15920554163`
+
+Artifacts expire according to GitHub Actions retention. Download them from GitHub while available; do not assume they remain accessible forever.
+
+## 5. Branches and important files
+
+Only these branches were present at the last check:
+- `main`: baseline analysis and workflows.
+- `feature/lan-ssh-prep`: isolated SSH preparation and HTTPS blocking design. Continue development here.
+
+Important files:
+- `.github/workflows/analyze-firmware.yml` — exact stock firmware extraction/analysis.
+- `.github/workflows/build-lab-rootfs.yml` — lab rootfs assembly and audit workflow.
+- `tools/analyze_firmware.py` — CHK/TRX/SquashFS parser and validation.
+- `tools/extract_kernel.py` — kernel extraction helper.
+- `tools/inventory_rootfs.py` — rootfs inventory.
+- `tools/audit_web_firewall.py` — read-only discovery scanner for Block Sites/web UI/firewall evidence.
+- `tools/assemble_rootfs.sh` — copies stock rootfs and applies a rootfs-relative overlay; writes a SHA-256 manifest. It does not create SquashFS or CHK.
+- `tools/build_dropbear.sh` — guarded Dropbear cross-build helper; preparation only.
+- `tools/audit_dropbear_elf.sh` — ELF inspection helper for a built Dropbear binary.
+- `firmware-overlay/ssh/README.md` — intended SSH runtime and safety contract.
+- `firmware-overlay/ssh/ssh.conf.example` — default-off example configuration.
+- `firmware-overlay/rootfs/.keep` — intentionally empty overlay root.
+- `analysis/initial_static_analysis.md` — initial findings.
+- `analysis/web-firewall-audit-plan.md` — web/firewall audit plan.
+- `analysis/lan-ssh-build-preparation.md` — SSH implementation gates.
+- `analysis/https-site-blocking-design.md` — HTTPS domain-blocking design.
+
+Read these files from the working branch before modifying code. Treat the audit scanner output as discovery evidence, not proof that a code path is active.
+
+## 6. SSH requirement — exact interpretation
+
+The user clarified: **"Jen do routeru"** — SSH is for direct administration of the router only, e.g.:
+
+```bash
+ssh root@192.168.1.1
+```
+
+It is not a request for:
+- SSH tunneling to LAN hosts;
+- port forwarding;
+- a jump host/proxy;
+- an SSH client for connecting from the router to other machines.
+
+Desired security properties:
+- SSH disabled by default and enabled/configured through the existing authenticated NETGEAR web UI if feasible.
+- LAN management interface only; never WAN.
+- Bind to the exact LAN management IP, never wildcard `0.0.0.0`.
+- Prefer public-key-only authentication; no shared/default password.
+- Disable TCP forwarding.
+- No Telnet.
+- Firewall must deny WAN, guest and DMZ access before the daemon starts.
+- Key generation/persistence must use a verified entropy source and safe permissions.
+- Factory reset must return SSH to disabled.
+- UI disable/stop and reboot persistence must be tested.
+
+Current SSH files are scaffolding only. No Dropbear binary has been compiled or integrated. No active init script, firewall rule or UI/CGI integration has been created. The rootfs overlay is intentionally empty.
+
+The rootfs inventory found service files named `usr/etc/ssh.service` and `usr/etc/sftp-ssh.service`; their contents and whether they start an actual daemon still need inspection. No filenames matching `*dropbear*` were found in the initial inventory. Do not assume the stock firmware has a working SSH daemon until binaries, scripts and listeners are inspected.
+
+Before writing an active service, verify:
+- actual interface names and LAN management address behavior;
+- firewall implementation, chain order and boot sequencing;
+- authenticated web UI/CGI configuration contract;
+- root account/shell and authorized_keys path;
+- persistent writable storage and reset behavior;
+- exact compiler, target flags, uClibc ABI and dynamic dependencies;
+- entropy source and host-key generation mechanism.
+
+## 7. HTTPS / Block Sites requirement
+
+The user reports that the stock Block Sites feature does not work reliably for HTTPS sites.
+
+Important technical limitation: without TLS interception, a router cannot see encrypted URL paths, page text or arbitrary keywords inside HTTPS traffic. Do not promise full-URL or page-keyword blocking for HTTPS.
+
+Preferred compatibility-first design:
+- retain the NETGEAR UI and legacy behavior where possible;
+- add exact hostname/domain blocking through router-controlled DNS;
+- decide and document whether subdomains are included;
+- preserve schedule and trusted-IP exceptions with explicit precedence;
+- optionally force LAN DNS to the router, only after testing and with a clear setting;
+- test IPv4 and IPv6; no claim of full protection if IPv6 bypasses;
+- document DoH, DoT, hard-coded DNS, VPN, QUIC/HTTP3 and ECH bypass/visibility limitations;
+- never globally block shared CDN IPs based on one hostname;
+- no TLS MITM and no client CA installation;
+- add diagnostics and safe fallback behavior.
+
+No HTTPS filtering code has been added. `analysis/https-site-blocking-design.md` is a design and investigation plan only.
+
+## 8. GPL source and toolchain
+
+Official NETGEAR GPL index:
+https://www.downloads.netgear.com/files/GDC/2649_GPLv1.html
+
+It lists R6400v2 1.0.5.128, but the entry is plain text without a direct clickable archive URL. The workflow probes this candidate:
+`https://www.downloads.netgear.com/files/GPL/R6400v2-V1.0.5.128_10.0.104_src.zip`
+
+The latest workflow's GPL upload step was skipped. Check the job log for the probe's HTTP status and ZIP test result. Do not state that the exact source archive was obtained unless the artifact actually contains it and its contents have been validated.
+
+A matching GPL package/toolchain would materially improve the ability to build against the target's old ARM/uClibc environment. Do not guess compiler flags, target triplet, libc version or static/dynamic linking choices.
+
+## 9. Security research caveat
+
+The stock kernel is old (2.6.36.4 vendor tree). Do not replace it casually. Preserve the proprietary Broadcom driver, wireless firmware, calibration data, NVRAM layout and bootloader.
+
+NETGEAR advisory research has identified historical fixes in releases 1.0.4.118–1.0.4.126 and two 2026 advisories (CVE-2026-9210 / CVE-2026-0417) whose advisory tables list 1.0.4.128 as fixed for R6400v2. Do not infer the status of 1.0.5.128 solely from version numbering. Verify the exact firmware code or vendor source before claiming a vulnerability is fixed or present.
+
+## 10. Mandatory safety rules
+
+1. Never flash the router during analysis or experimentation.
+2. Never produce or label an image as flashable until the exact NETGEAR CHK format, board/header fields, checksums, partition layout and recovery path are validated.
+3. Do not replace the kernel or Broadcom wireless components without compelling evidence and a tested recovery plan.
+4. Keep stock baseline immutable and record hashes for every derived artifact.
+5. Make narrow, reviewable commits on `feature/lan-ssh-prep`; do not force-push.
+6. Do not merge to `main` or change the default branch without the user's approval.
+7. Do not add secrets, keys, passwords, tokens or private configuration to Git.
+8. Do not treat static string matches as proof of runtime behavior.
+9. Test failure modes, reboot behavior, factory reset, WAN isolation and preservation of existing router functions.
+10. Report exactly what was tested, what was not tested, and what remains uncertain.
+
+## 11. Recommended next actions for the next AI
+
+1. Verify the current branch head and read the complete workflow logs for run `47503663588`, especially the GPL probe and the 593-record web/firewall audit summary.
+2. Download and inspect artifact `r6400v2-1.0.5.128-lab-rootfs`; extract the audit reports and inspect actual service files, init scripts, binaries, firewall and DNS configuration.
+3. Identify the stock `ssh.service` and `sftp-ssh.service` contents and determine whether an SSH daemon exists under a different name/path.
+4. Audit dnsmasq, iptables/ip6tables, Block Sites CGI/backend, schedule/trusted-host handling and startup ordering.
+5. Resolve the exact GPL archive/toolchain question with evidence.
+6. Only after the above, propose minimal implementation patches and add tests. Keep all new functionality inactive by default.
+7. Build reproducible lab artifacts first; do not create or flash an unverified firmware image.
+
+## 12. How the user expects collaboration
+
+The user wants the AI to continue from repository state rather than restart the project or ask for information already present here. Avoid repeatedly asking permission for routine read-only analysis. Do not ask the user to repeat the device model, firmware version, SSH scope or requested HTTPS blocking behavior. Ask only for a genuinely necessary decision or permission.
+
+**Current truth:** analysis and preparation files exist; the latest lab workflow succeeded; no custom firmware, no integrated SSH, no HTTPS blocking implementation and no flashable CHK image exist.
