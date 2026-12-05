@@ -300,3 +300,9 @@ Updated next actions:
 - No router was accessed or flashed. Do not flash; no CHK image is built or validated.
 
 Important distinction: Guster's TLS/SNI capability is a promising discovery, not yet a working custom HTTPS blocklist. The immediate task is to determine whether the vendor engine can be safely repurposed using local policy, rather than implementing a second TLS inspector or assuming DNS-only filtering is the only option.
+
+Additional Guster finding from the same afternoon:
+- Guster has a `block_rules` parser, but its binary contains the explicit validation message `domain match only supported for domain-only rules with whitelist action`. Do not assume a local domain rule with `action: block` is accepted. Its shipped `urlstatus` rules appear tied to cloud/status detections, not a proven custom deny-list.
+- `guster.yaml` contains `hosts_stream`/host-policy related behavior in the binary, but no verified local blocklist file/schema has been found.
+- `www/DashBoard.htm` references the Armor tile and navigates to `NetgearArmor.htm`, but that page is absent from the stock `www` tree. Treat the UI remnants as incomplete until CGI/NVRAM mapping confirms a usable control surface.
+- This strengthens the conclusion that Guster's TLS/SNI capability is promising but cannot yet be used as the requested local hostname blocker. See section 2.6 in `analysis/targeted-static-findings-2026-12-05.md`.
