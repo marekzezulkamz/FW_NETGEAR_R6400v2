@@ -39,15 +39,11 @@ def main():
         lines.append("### " + rel)
         try:
             if p.is_symlink():
+                # Never resolve absolute firmware symlinks against the runner host.
                 lines.append("symlink -> " + str(p.readlink()))
-                try: target = p.resolve(strict=True)
-                except OSError: target = None
-                if target is None or not target.is_file():
-                    lines.append("target unavailable\n")
-                    continue
-                q = target
-            else:
-                q = p
+                lines.append("target not followed (rootfs-only safety)\\n")
+                continue
+            q = p
             try:
                 info = subprocess.run(["file", "-b", str(q)], capture_output=True, text=True, timeout=5).stdout.strip()
             except Exception as e:
