@@ -1,0 +1,32 @@
+name: R6400v2 stock firmware analysis
+
+on:
+  push:
+    paths:
+      - 'tools/**'
+      - '.github/workflows/firmware-analysis.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install analysis tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools xz-utils binutils file unzip
+      - name: Download and analyze stock firmware and matching GPL source
+        run: |
+          chmod +x tools/analyze_firmware.sh
+          tools/analyze_firmware.sh
+      - name: Upload reports and component inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: r6400v2-1.0.5.128-analysis
+          path: work/output/reports-and-inventory.tar.gz
+          retention-days: 30
