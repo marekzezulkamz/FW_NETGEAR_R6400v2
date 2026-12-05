@@ -15,12 +15,13 @@ if [ ! -x "$CC" ] && ! command -v "$CC" >/dev/null 2>&1; then
     echo "ERROR: cross compiler not found: $CC" >&2
     exit 2
 fi
-if [ -e "$STAGING_DIR/dropbear" ]; then
+
+mkdir -p "$STAGING_DIR"
+if [ -n "$(find "$STAGING_DIR" -mindepth 1 -print -quit)" ]; then
     echo "ERROR: STAGING_DIR is not empty; use a fresh staging directory" >&2
     exit 2
 fi
 
-mkdir -p "$STAGING_DIR"
 BUILD_DIR=${BUILD_DIR:-"$PWD/build/dropbear"}
 mkdir -p "$BUILD_DIR"
 BUILD_DIR=$(CDPATH= cd -- "$BUILD_DIR" && pwd)
