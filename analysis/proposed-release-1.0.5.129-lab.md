@@ -59,3 +59,54 @@ A candidate build is not ready to flash until all are true:
 ## Current decision
 
 Proceed with source acquisition and source/binary audit before implementing P0 fixes. The first release target is a narrowly patched stock firmware labelled `1.0.5.129-lab`, not a kernel modernization project. Until the blockers are cleared, there is no safe basis for producing a flashable image.
+
+
+## Web UI and website-blocking audit — first pass (2026-12-05)
+
+### What is confirmed from the R6400v2 manual
+
+The stock UI exposes separate controls under **ADVANCED > Security**:
+
+- **Block Sites**: keyword/domain list, modes Always or Per Schedule, add/delete/clear operations, maximum 32 entries, and an optional trusted-IP exemption.
+- **Block Services**: protocol and port ranges, applied to one IP, an IP range, or all LAN IPs; it shares the schedule with Block Sites.
+- **Access Control**: a separate MAC-address-based network admission list. It is not a website filter.
+- **Schedule**: days and time window used by both Block Sites and Block Services.
+
+References:
+- R6400v2 User Manual, Block Sites / Block Services / trusted IP / schedule: https://www.downloads.netgear.com/files/GDC/R6400v2/R6400v2_UM_EN.pdf (pages 49–53; PDF pages as printed).
+- NETGEAR support description of Block Sites: https://kb.netgear.com/24053/How-do-I-block-Internet-sites-on-my-NETGEAR-router-from-the-router-web-interface
+- NETGEAR support description of Block Services: https://kb.netgear.com/24054/How-do-I-block-services-from-the-internet-on-my-router-using-the-netgear-genie
+
+### Important limitation / unresolved behavior
+
+The R6400v2 manual describes URL/keyword blocking with examples using `http://`, but it does not explicitly guarantee HTTPS hostname blocking. A newer NETGEAR manual for a different product explicitly says keyword/domain blocking does not work for HTTPS. That is a warning about the legacy feature family, **not proof of the exact R6400v2 1.0.5.128 behavior**. We must test the actual image before claiming HTTPS protection.
+
+Do not describe Block Sites as a modern parental-control/content-filtering system. It may be a legacy HTTP URL/keyword matcher. Modern HTTPS, encrypted DNS (DoH/DoT), IPv6, cached DNS and alternate clients are mandatory bypass tests. Port blocking in Block Services is not a substitute for domain filtering.
+
+### Required binary/source audit of the actual 1.0.5.128 image
+
+Still not verified from the extracted web UI or CGI binaries:
+- Actual page assets, form names, JavaScript handlers, endpoints and CGI mapping for Block Sites, Block Services, Schedule and Access Control.
+- Server-side parsing and persistence of the keyword list; whether the 32-entry limit is enforced in UI, backend, or both.
+- Firewall rule generation and ordering; whether rules are installed on apply, at boot, and after WAN reconnect.
+- Whether matching occurs against HTTP Host/URL, DNS responses, destination IPs, or a combination.
+- Correct handling of subdomains, case, trailing dots, wildcard-like strings, IPv4/IPv6, trusted IP exemption and schedule transitions.
+- Input escaping, command injection, CSRF, authentication/authorization and malformed/oversized entries.
+- Whether deleting one entry or clearing the list removes all corresponding runtime rules and persistent configuration.
+
+### Regression test matrix (must be run in an isolated lab)
+
+1. Add one exact domain, apply, reboot, and verify it remains configured and enforced.
+2. Test the same site over HTTP and HTTPS; record separately whether each is blocked.
+3. Test apex domain, www host, subdomain, mixed-case host, trailing dot, and a keyword appearing in an unrelated hostname/path.
+4. Test Always, Never, Per Schedule, day boundary, midnight crossing, time-zone and daylight-saving transitions.
+5. Test trusted-IP exemption and confirm it does not exempt other clients.
+6. Test 32 entries and the 33rd entry; verify clear/delete updates both persistent config and live enforcement.
+7. Test DNS cache, alternate DNS, DoH/DoT, QUIC/HTTP3 and IPv6. Record bypasses rather than claiming success.
+8. Test Block Services separately for TCP, UDP, port ranges and each target-IP mode.
+9. Confirm settings survive reboot and WAN reconnect without duplicate or stale firewall rules.
+10. Verify the management page reports saved state only after the backend has accepted and persisted the change.
+
+### Status
+
+**Documentation-level review completed; implementation-level review and functional tests not yet performed.** The current repository contains the firmware extraction and inventory tools, not the extracted web assets or CGI source. No claim is made that the current firmware successfully blocks HTTPS or that its firewall rules have passed these tests. Do not change the live firmware or flash a candidate on the basis of this first pass.
