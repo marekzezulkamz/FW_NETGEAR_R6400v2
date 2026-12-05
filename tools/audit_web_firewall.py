@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import re
+import stat
 from pathlib import Path
 
 TEXT_SUFFIXES = {
@@ -38,14 +39,6 @@ SENSITIVE = re.compile(
 )
 
 
-def digest(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
 def safe_excerpt(raw: bytes, limit: int = 220) -> str:
     text = raw.decode("utf-8", "replace")
     text = "".join(ch if ch.isprintable() or ch in "\t" else " " for ch in text)
@@ -53,9 +46,19 @@ def safe_excerpt(raw: bytes, limit: int = 220) -> str:
     return text[:limit].strip()
 
 
-def likely_relevant(rel: str) -> bool:
+def likely_relevant(path: Path, rel: str) -> bool:
     low = rel.lower()
-    return any(hint in low for hint in PATH_HINTS) or Path(low).suffix in TEXT_SUFFIXES
+    try:
+        executable = bool(path.stat().st_mode & (stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH))
+    except OSError:
+        executable = False
+    # Include executable ELF/CGI helpers: firewall and web-server logic is often
+    # compiled and does not have a useful filename suffix.
+    return (
+        executable
+        or any(hint in low for hint in PATH_HINTS)
+        or Path(low).suffix in TEXT_SUFFIXES
+    )
 
 
 def scan_file(path: Path, root: Path) -> dict | None:
@@ -64,7 +67,7 @@ def scan_file(path: Path, root: Path) -> dict | None:
     except OSError as exc:
         return {"path": "/" + str(path.relative_to(root)), "error": str(exc)}
     rel = "/" + str(path.relative_to(root))
-    if not likely_relevant(rel):
+    if not likely_relevant(path, rel):
         return None
 
     hits = []
