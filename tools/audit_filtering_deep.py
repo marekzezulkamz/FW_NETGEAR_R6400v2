@@ -96,7 +96,25 @@ def main() -> None:
         lines.append("")
     args.out.write_text("\n".join(lines), encoding="utf-8")
     print(f"Wrote {len(rows)} files with targeted evidence to {args.out}")
-    print("\n".join(lines[:240]))
+    # Emit only high-value groups to Actions logs so findings can be reviewed
+    # without downloading the large report artifact.
+    for wanted in ("urlfilter_api", "block_sites_config", "redirect_targets", "dns_filter"):
+        print("\\n## Targeted group: " + wanted)
+        emitted = 0
+        for rel, size, digest, found in rows:
+            selected = [item for item in found if item[0] == wanted]
+            if not selected:
+                continue
+            print(f"### {rel} ({size} bytes, sha256={digest})")
+            for group, offset, token, context in selected:
+                print(f"  offset={offset} token={token}: {context}")
+                emitted += 1
+                if emitted >= 40:
+                    break
+            if emitted >= 40:
+                break
+        if emitted == 0:
+            print("  no matches")
 
 
 if __name__ == "__main__":
