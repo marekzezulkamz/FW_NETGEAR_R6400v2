@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOTFS="\${1:?usage: audit_urlfilter_kernel.sh ROOTFS OUTPUT_DIR}"
-OUT="\${2:?usage: audit_urlfilter_kernel.sh ROOTFS OUTPUT_DIR}"
+ROOTFS="${1:?usage: audit_urlfilter_kernel.sh ROOTFS OUTPUT_DIR}"
+OUT="${2:?usage: audit_urlfilter_kernel.sh ROOTFS OUTPUT_DIR}"
 mkdir -p "$OUT"
-OBJDUMP="\${ARM_OBJDUMP:-arm-linux-gnueabi-objdump}"
-READELF="\${ARM_READELF:-arm-linux-gnueabi-readelf}"
+OBJDUMP="${ARM_OBJDUMP:-arm-linux-gnueabi-objdump}"
+READELF="${ARM_READELF:-arm-linux-gnueabi-readelf}"
 
 MODULE_DIR="$ROOTFS/lib/modules/2.6.36.4brcmarm+/kernel/lib"
 ACOS="$MODULE_DIR/acos_nat.ko"
@@ -35,7 +35,7 @@ done
       Nat_HTTPURLFilterProcessOutPacket Nat_HTTPURLFilterProcessOutPacket2 \
       Nat_HTTPURLFilterInitialize extract_url \
       nf_conntrack_http_init nf_conntrack_http_fini; do
-      dump="$OUT/$(basename "$module").\${symbol}.asm"
+      dump="$OUT/$(basename "$module").${symbol}.asm"
       "$OBJDUMP" -drwC --disassemble="$symbol" "$module" > "$dump" 2>&1 || true
       if grep -qE '^[[:xdigit:]]+ <|^[[:space:]]*[[:xdigit:]]+:' "$dump"; then
         echo "### $symbol"
