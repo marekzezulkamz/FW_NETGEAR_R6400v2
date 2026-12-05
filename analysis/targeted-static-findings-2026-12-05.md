@@ -86,6 +86,33 @@ The disassembly outputs are preserved in the successful lab artifact from workfl
 - `work/urlfilter-kernel/acos_nat.ko.extract_url.asm`
 - `work/urlfilter-kernel/urlfilter-kernel-audit.txt`
 
+
+### 2.5 The embedded Bitdefender Guster engine has TLS/SNI inspection capability
+
+The latest inspection of the complete `/opt/bit/bitdefender.tar` payload changes the HTTPS investigation materially:
+
+**Evidence of TLS-aware inspection in the Guster binary**
+- `guster/guster` is an ARM EABI5 ELF shared object with its own runtime loader under `guster/runtime/ld.so`.
+- Its strings/symbol names include `num_tls_connections`, `num_tls_v1_3_connections`, `num_tls_esni_connections`, `SNI_NOT_SET_IN_CLIENTHELLO`, `guster_on_https_handshake_done`, `guster_on_https_certificate`, `tls_fingerprint`, `tls_anomaly`, `tls_blacklist`, `http_host`, `match_host`, `urlstatus`, and `block_flow`.
+- This is strong evidence that Guster understands TLS handshakes and can use visible hostname metadata (including SNI when present). It is not evidence that it can decrypt HTTPS application content or inspect encrypted URL paths. The ESNI counter is not proof of support for modern ECH.
+- `etc/jsonrules/bdgusterd/urlstatus.json` defines `urlstatus.*` with action `block_flow`, and notification matching includes `dst_ip` and `http_host`. The Guster `urlstatus.json` maps `$extra.http_host` to the reported domain.
+- `guster/guster.yaml` has `urlstatus_enable: true` and `iot_only: true`; the latter is an important scope limitation to investigate.
+
+**Evidence that the R6400v2 stock startup knows about the agent**
+- `/sbin/autoconfig_wan_up` is a symlink to the stock `/sbin/acos_service`.
+- ARM disassembly of `acos_service` shows the normal router-mode startup calls a helper at `0x16a38`; that helper checks `enable_ap_mode`, stops the Bitdefender agent in AP mode, and in router mode invokes `/opt/bitdefender/bin/bd start` and loads `/lib/modules/2.6.36.4brcmarm+/kernel/lib/guster.ko`.
+- The extracted `/opt/bitdefender/bin/bd` shell script creates a `GUSTER` chain for IPv4 and IPv6, attaches TCP ports 80 and 443 to it, and starts `bdgusterd` plus the related services. `guster/scripts/create_chain.sh` uses NFQUEUE and the vendor `ctf_flags` match to send selected packets to the Guster engine.
+- The firmware therefore contains more than an unused tarball: the stock startup binary contains a router-mode path that starts the Bitdefender stack and loads its Guster kernel module. Runtime activation on this exact device still needs verification.
+
+**Important restrictions / unresolved compatibility**
+- The payload's `etc/storage.data` identifies `app_id=com.netgear.boxlight`, `device_model=phase1`, `partner_id=com.netgear`, and `/global/protection/enabled=0`.
+- `etc/updater.conf` names update location `netgear_r7000p_boxlight`; the package may be a shared or product-family payload, and the protection flag is statically disabled in the embedded default data.
+- `urlstatus` has `min_subscription_level: basic`; subscription/cloud policy may determine which detection rules are actually delivered.
+- We have not proved that the R6400v2 UI exposes a supported way to enable this feature, that the Guster runtime is actually running on a live R6400v2, or that its TLS host detection can enforce arbitrary user-specified domain blocklists without cloud/subscription services.
+- Do not copy the Bitdefender package or turn on its global protection flag blindly. Its lifecycle, update behavior, product identity, memory use, kernel hooks, and UI/API contract must be understood first.
+
+**Updated direction:** investigate whether the stock Guster stack can safely provide the HTTPS hostname-blocking engine already desired, while preserving the original UI. Prefer reusing a verified vendor-supported mechanism over writing a new TLS packet inspector. First prove its exact runtime/config path and whether a local custom host/domain policy can be supplied without cloud entitlement. This is still static evidence, not a live router test.
+
 ## 3. DNS engine constraint discovered in the stock image
 
 The stock `/usr/sbin/dnsmasq` binary contains the version string `dnsmasq-2.78`. It also contains the exact diagnostic:
