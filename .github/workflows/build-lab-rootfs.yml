@@ -69,7 +69,7 @@ jobs:
         run: |
           mkdir -p work/empty-overlay
           # Build a separate staging tree; the stock extraction remains immutable.
-          tools/assemble_rootfs.sh work/stock-rootfs work/empty-overlay work/lab-rootfs
+          bash tools/assemble_rootfs.sh work/stock-rootfs work/empty-overlay work/lab-rootfs
           test -d work/lab-rootfs/bin
           test -s work/lab-rootfs.manifest.sha256
 
