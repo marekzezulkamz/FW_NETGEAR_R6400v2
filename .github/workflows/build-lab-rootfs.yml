@@ -2,6 +2,9 @@ name: R6400v2 lab rootfs build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - feature/lan-ssh-prep
