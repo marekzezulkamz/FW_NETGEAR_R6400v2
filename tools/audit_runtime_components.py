@@ -13,6 +13,7 @@ EVIDENCE_RE = re.compile(
     re.I,
 )
 SECRET_RE = re.compile(r"(?i)(password|passwd|secret|token|private[_-]?key|psk)(\s*[=:]\s*)([^\s,;]+)")
+SENSITIVE_NAME_RE = re.compile(r"(host.*key|_key$|\.pem$|\.key$|\.p12$|\.pfx$|authorized_keys|known_hosts)", re.I)
 
 def clean(s: str) -> str:
     s = SECRET_RE.sub(r"\1\2[REDACTED]", s)
@@ -49,6 +50,9 @@ def main():
             except Exception as e:
                 info = "file-identification unavailable: " + str(e)
             lines.append("type: " + info)
+            if SENSITIVE_NAME_RE.search(q.name):
+                lines.append("content omitted (key/credential material)\\n")
+                continue
             raw = q.read_bytes()
             lines.append(f"bytes: {len(raw)}")
             if len(raw) <= 65536 and (q.suffix.lower() in {".service",".conf",".cfg",".sh",".rc",".init",".ini",".xml",".json",".txt"} or b"\x00" not in raw[:4096]):
