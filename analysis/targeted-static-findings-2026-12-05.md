@@ -62,7 +62,7 @@ https://community.netgear.com/discussions/home-wifi-routers-general/how-to-block
 This matches the HTTP URL-filter function names and the fact that HTTPS encrypts URL paths and page content. The legacy feature should not be assumed to inspect arbitrary HTTPS traffic.
 
 
-## 3. SSH-related files are likely mDNS service advertisements, not SSH daemons
+## 4. SSH-related files are likely mDNS service advertisements, not SSH daemons
 
 The rootfs filename search found only:
 
@@ -76,7 +76,19 @@ Their content uses Avahi/mDNS service descriptors:
 
 These XML service records advertise an SSH/SFTP service on the local network; they are not init scripts or SSH server binaries. The initial filename search found no `dropbear`, `sshd` or `authorized_keys` paths. This makes it important to inspect the full service discovery setup and all executable strings before concluding whether any SSH daemon is bundled under a non-obvious name. No working SSH server has been verified.
 
-## 4. GPL source probe
+## 3. DNS engine constraint discovered in the stock image
+
+The stock `/usr/sbin/dnsmasq` binary contains the version string `dnsmasq-2.78`. It also contains the exact diagnostic:
+
+`recompile with HAVE_IPSET defined to enable ipset directives`
+
+In dnsmasq's option parser, that diagnostic is inside the `#ifndef HAVE_IPSET` compile-time branch. Its presence in the shipped binary is strong evidence that this build was compiled **without DNS-to-ipset directive support**. The option list extracted from the binary likewise does not advertise `ipset`.
+
+Reference for the conditional in dnsmasq's source: https://fossies.org/linux/dnsmasq/src/option.c (case `LOPT_IPSET`, `#ifndef HAVE_IPSET`).
+
+Practical consequence: the stock Circle/Bitdefender IP-set machinery exists, but do not assume dnsmasq can populate those sets using `ipset=/domain/set`. That would require a separately verified resolver-side helper or a rebuilt compatible dnsmasq. DNS-based sinkhole/domain answers remain a separate possible path; its config injection, IPv6 behavior, cache semantics and startup order still need inspection.
+
+## 5. GPL source probe
 
 The GitHub Actions workflow tested the candidate exact-version archive:
 
@@ -84,17 +96,17 @@ The GitHub Actions workflow tested the candidate exact-version archive:
 
 Result: HTTP 404. The workflow did not upload a GPL source artifact. This proves only that this candidate URL did not resolve to the requested archive; it does not prove that NETGEAR has no matching source package elsewhere.
 
-## 5. Next technical steps
+## 6. Next technical steps
 
 1. Review `filtering-deep-audit.txt` from the latest GitHub Actions artifact and record exact offsets/contexts for the URL filter API, config keys and DNAT template.
 2. Use ARM-aware `readelf`/disassembly on `/sbin/acos_service` and `/usr/sbin/httpd` to map the string references to call sites and establish whether the 443 DNAT path is solely routerlogin interception.
 3. Identify the exact kernel module and packet path used by `Nat_HTTPURLFilterProcessOutPacket`; check whether it parses plaintext HTTP request lines/Host headers or any TLS metadata. Do not infer HTTPS capability from function names alone.
 4. Inspect the full CGI/UI forms and NVRAM save/apply path for keyword count, schedule mode and trusted-IP precedence.
-5. Inspect `/bin/startcircle` and the Bitdefender archive scripts/configs to distinguish their IP-set/HTTPS handling from legacy Block Sites. Inventory dnsmasq startup arguments, version, config files and IPv6 behavior before designing DNS-based HTTPS domain blocking.
+5. Inspect `/bin/startcircle` and the Bitdefender archive scripts/configs to distinguish their IP-set/HTTPS handling from legacy Block Sites. Stock dnsmasq is 2.78 and appears built without HAVE_IPSET; verify resolver config injection and IPv6 behavior before designing DNS-based HTTPS domain blocking.
 6. For SSH, inspect Avahi service discovery, startup scripts, all ELF strings and listeners; then determine whether any existing daemon is present before adding Dropbear.
 7. Keep new features disabled by default and do not create a flashable image until the image format and recovery path are validated.
 
-## 6. Current status
+## 7. Current status
 
 - Static evidence now identifies the original Block Sites API in `httpd`.
 - The observed port-443 DNAT rule is tied to the two current routerlogin.net addresses; it is not proof of general HTTPS URL filtering.
