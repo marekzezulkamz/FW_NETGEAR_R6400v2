@@ -63,7 +63,7 @@ NETGEAR's GPL index lists source packages for R6400v2 1.0.5.128. Obtaining that 
 - Init scripts, default service exposure, ELF dependencies, kernel configuration and vendor kernel patches have not yet been audited.
 - The exact 1.0.5.128 GPL source archive has not yet been obtained and compared with the firmware.
 
-The official NETGEAR GPL index explicitly lists R6400v2 firmware 1.0.5.128. This confirms that NETGEAR associates a GPL source release with the exact firmware version under investigation. The index does not expose a directly usable archive URL for this entry in the page text, and a guessed archive URL has not been verified; therefore source acquisition remains open rather than being reported as complete.
+The official NETGEAR GPL index lists R6400v2 firmware 1.0.5.128 in the version list. On the rendered index, however, this particular version appears as plain text rather than a clickable download link (unlike several neighboring model/version entries). This confirms that NETGEAR documents the version in its GPL index, but it does not by itself prove that a downloadable archive is currently linked or accessible. A community technical write-up documents the archive naming convention for an older R6400v2 release (`R6400v2-V1.0.4.120_10.0.91_src.zip`); applying that naming pattern to 1.0.5.128 yields only an unverified candidate URL, not a confirmed download. Source acquisition therefore remains open.
 - No firmware bytes have been modified, no custom image has been built, and nothing has been flashed.
 
 ## Next technical steps
