@@ -60,7 +60,6 @@ A candidate build is not ready to flash until all are true:
 
 Proceed with source acquisition and source/binary audit before implementing P0 fixes. The first release target is a narrowly patched stock firmware labelled `1.0.5.129-lab`, not a kernel modernization project. Until the blockers are cleared, there is no safe basis for producing a flashable image.
 
-
 ## Web UI and website-blocking audit — first pass (2026-12-05)
 
 ### What is confirmed from the R6400v2 manual
@@ -111,7 +110,6 @@ Still not verified from the extracted web UI or CGI binaries:
 
 **Documentation-level review completed; implementation-level review and functional tests not yet performed.** The current repository contains the firmware extraction and inventory tools, not the extracted web assets or CGI source. No claim is made that the current firmware successfully blocks HTTPS or that its firewall rules have passed these tests. Do not change the live firmware or flash a candidate on the basis of this first pass.
 
-
 ## Verified manual details — refined findings (2026-12-05)
 
 The official R6400v2 manual provides several implementation-relevant facts:
@@ -147,3 +145,19 @@ Relevant extracted manual lines in the web review: 1427–1441 (Block Sites), 14
 ### Updated conclusion
 
 The manual confirms the legacy feature's documented contract and its limitations as a keyword/domain list with 32 entries and shared scheduling. It does **not** reveal the actual 1.0.5.128 CGI names, JavaScript, firewall chains, matching mechanism or HTTPS behavior. Those remain binary-audit tasks. The next code-level step is to inspect the `/www` assets, CGI executables and firewall/init scripts in the extracted artifact; no implementation claim is made until that inspection is complete.
+
+## LAN-only SSH management — confirmed scope (2026-12-05)
+
+The user confirmed that SSH is required **only for direct administration of the router itself**. Example target: `ssh root@192.168.1.1`.
+
+- No SSH jump-host, client, proxy, port forwarding, or tunneling to other LAN devices.
+- SSH disabled by default and explicitly enabled/disabled in the authenticated NETGEAR administration UI.
+- Prefer key-based authentication; ship no default credential or private key.
+- Bind to LAN management interface/address only; explicitly deny WAN ingress and verify guest/DMZ isolation.
+- No Telnet.
+- Dropbear is the proposed daemon, but its presence, version, build options, linked libraries, and compatibility with this firmware have **not** yet been verified.
+- UI/CGI integration, firewall ordering, service lifecycle, key storage, and persistence must be audited before implementation.
+
+Detailed requirements and acceptance tests: [analysis/lan-ssh-management-design.md](lan-ssh-management-design.md).
+
+This is a confirmed feature requirement, not an implemented feature. No SSH binary or service has been added to the firmware, and no flashable image exists.
