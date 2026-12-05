@@ -44,7 +44,7 @@ However, the strings in `acos_service` are adjacent to commands that load/start 
 
 ### 2.2 Circle filtering has a separate IP-set redirect path for both HTTP and HTTPS
 
-The stock rootfs includes `/bin/startcircle` (3,618 bytes). The script sets `DIR=/mnt/shares/usr/bin`, so its Circle payload is expected from a separate mounted share; the script's presence alone does not prove Circle is installed or active. Static commands in that script show it:
+The stock rootfs includes `/bin/startcircle` (3,618 bytes; SHA-256 `abd764c82b4ac7a1426f0704e019c4e05a011da08bc22b6deb62eb025c17677a`). The script sets `DIR=/mnt/shares/usr/bin`, so its Circle payload is expected from a separate mounted share; the script's presence alone does not prove Circle is installed or active. Static commands in that script show it:
 - loads `ip_set.ko`, `xt_set.ko`, and the `ip_set_hash_ip`, `ip_set_hash_net`, `ip_set_hash_ipportip` modules;
 - creates a `circleservers` IP set and uses a `filtered` IP set;
 - creates `filtered` as `hash:ip,port,ip timeout 60`, matching destination IP, destination port and source/client IP;
@@ -53,9 +53,9 @@ The stock rootfs includes `/bin/startcircle` (3,618 bytes). The script sets `DIR
 - redirects LAN UDP/53 to a local resolver; its IPv6 UDP/53 redirect line is commented out;
 - sets up Circle service processes and updater scripts, and disables IPv6 forwarding at the end of the script.
 
-This is meaningful evidence that the firmware contains a separate Circle parental-control mechanism that can act on IP-set-selected HTTPS connections. It is not evidence that the legacy Block Sites keyword engine does the same thing. IP-based matching also does not identify a hostname when many domains share an IP, and the actual Circle runtime path still needs to be traced/tested.
+The stock image also contains the `ipset` userspace binary (`/bin/ipset`, 385,852 bytes), `ip_set_hash_ip.ko`, `ip_set_hash_ipportip.ko`, `ip_set_hash_net.ko`, other hash-set modules and `skipctf.ko`. Thus the IP-set components referenced by Circle are actually present in the stock rootfs, not just mentioned by the script. This is meaningful evidence that the firmware contains a separate Circle parental-control mechanism capable of acting on IP-set-selected HTTPS connections. It is not evidence that the legacy Block Sites keyword engine does the same thing. IP-based matching also does not identify a hostname when many domains share an IP, and the actual Circle runtime path still needs to be traced/tested.
 
-The Bitdefender archive `/opt/bit/bitdefender.tar` also contains strings for a `GUSTER` chain applied to TCP 80/443, including IPv4 and IPv6 iptables operations. Its script/config contents are now being inventoried separately.
+The Bitdefender archive `/opt/bit/bitdefender.tar` is a 21.2 MB tar payload with 312 regular members. Its embedded scripts create/attach a `GUSTER` chain for TCP 80/443, including IPv4 and IPv6 iptables operations, then start `bdcrashd`, `bdsetter`, `bdexchanged` and `bdcloudd`. Its detailed script/config inventory is in `filtering-payload-audit.txt` in the lab artifact. The exact rule population and runtime activation still need tracing.
 
 ### 2.3 Legacy Block Sites remains a distinct HTTP URL-filter path
 
@@ -98,7 +98,7 @@ The GitHub Actions workflow tested the candidate exact-version archive:
 
 `https://www.downloads.netgear.com/files/GPL/R6400v2-V1.0.5.128_10.0.104_src.zip`
 
-Result: HTTP 404. The workflow did not upload a GPL source artifact. This proves only that this candidate URL did not resolve to the requested archive; it does not prove that NETGEAR has no matching source package elsewhere.
+Result: HTTP 404. The workflow also probed the official-index links for 1.0.4.128, 1.0.4.126 and 1.0.4.120; all returned HTTP 404. No GPL source artifact was uploaded. This proves those tested links are unavailable at present; it does not prove NETGEAR has no source archive elsewhere.
 
 ## 6. Next technical steps
 
@@ -106,7 +106,7 @@ Result: HTTP 404. The workflow did not upload a GPL source artifact. This proves
 2. Use ARM-aware `readelf`/disassembly on `/sbin/acos_service` and `/usr/sbin/httpd` to map the string references to call sites and establish whether the 443 DNAT path is solely routerlogin interception.
 3. Identify the exact kernel module and packet path used by `Nat_HTTPURLFilterProcessOutPacket`; check whether it parses plaintext HTTP request lines/Host headers or any TLS metadata. Do not infer HTTPS capability from function names alone.
 4. Inspect the full CGI/UI forms and NVRAM save/apply path for keyword count, schedule mode and trusted-IP precedence.
-5. Inspect `/bin/startcircle` and the Bitdefender archive scripts/configs to distinguish their IP-set/HTTPS handling from legacy Block Sites. Stock dnsmasq is 2.78 and appears built without HAVE_IPSET; verify resolver config injection and IPv6 behavior before designing DNS-based HTTPS domain blocking.
+5. Inspect `/bin/startcircle` and the Bitdefender archive scripts/configs to distinguish their IP-set/HTTPS handling from legacy Block Sites. The stock `ipset` binary and kernel modules are present, but dnsmasq 2.78 is built without `HAVE_IPSET`; verify resolver config injection and IPv6 behavior before designing DNS-based HTTPS domain blocking.
 6. For SSH, inspect Avahi service discovery, startup scripts, all ELF strings and listeners; then determine whether any existing daemon is present before adding Dropbear.
 7. Keep new features disabled by default and do not create a flashable image until the image format and recovery path are validated.
 
@@ -115,6 +115,6 @@ Result: HTTP 404. The workflow did not upload a GPL source artifact. This proves
 - Static evidence now identifies the original Block Sites API in `httpd`.
 - The observed port-443 DNAT templates match only two fixed addresses currently listed for `www.routerlogin.net`; their exact caller/purpose remains unresolved and they are not proof of general HTTPS URL filtering.
 - Existing SSH-named XML files are mDNS service descriptors, not proven daemon components.
-- Exact GPL archive candidate returned 404.
-- Targeted deep audit completed successfully: 97 files had relevant evidence. The Circle/Bitdefender payload inspector is now wired into the lab workflow; its latest full run and older GPL probes are pending.
+- Exact 1.0.5.128 GPL link and the 1.0.4.128 / 1.0.4.126 / 1.0.4.120 fallback links all returned 404.
+- Targeted deep audit completed successfully: 97 files had relevant evidence. Circle/Bitdefender payload inspection also completed in run `47505255940`; artifact `r6400v2-1.0.5.128-lab-rootfs`, ID `15926392308`: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions/runs/47505255940/artifacts/15926392308.
 - No custom firmware, active SSH service, HTTPS blocking code, or flashable CHK image exists.
