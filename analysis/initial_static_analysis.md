@@ -54,23 +54,25 @@ The analyzed image is version 1.0.5.128, which is numerically different and appe
 
 NETGEAR's GPL index lists source packages for R6400v2 1.0.5.128. Obtaining that exact archive is now the highest-priority next step.
 
-## Current limitations
+## Current status and remaining limitations
 
-- The SquashFS image has been structurally identified but has not yet been extracted file-by-file in this environment. The available container lacks `unsquashfs`; package installation could not reach Debian mirrors, and loop-mounting is unavailable.
-- No userland versions (BusyBox, OpenSSL, dnsmasq, httpd, dropbear, etc.) have yet been verified.
-- No Wi-Fi calibration data, regulatory settings, driver versions or radio output-power settings have been changed.
-- A reproducible extractor/validator at `tools/extract_kernel.py` was run successfully against the supplied CHK: it reproduced the expected CHK SHA-256, kernel length and kernel SHA-256.
-- No firmware bytes have been modified; no custom image has been built.
-- The GPL source archive is listed by NETGEAR for R6400v2 1.0.5.128, but it has not yet been obtained locally. The advisory's 1.0.4.128 fix level must be reconciled against this 1.0.5.128 image for both CVE-2026-9210 and CVE-2026-0417.
+- The SquashFS root filesystem has now been extracted successfully in GitHub Actions; the earlier statement that extraction was pending is obsolete.
+- A file inventory, file-type report, superblock report and broad version-string scan were generated. These are raw discovery outputs, not yet a validated component-version or vulnerability audit.
+- The proprietary Broadcom wireless module is present at `lib/modules/2.6.36.4brcmarm+/kernel/drivers/net/wl/wl.ko`. No driver, calibration data, regulatory setting or radio power setting has been modified.
+- BusyBox, OpenSSL, dnsmasq, Dropbear/SSH and HTTP service versions have not yet been individually confirmed.
+- Init scripts, default service exposure, ELF dependencies, kernel configuration and vendor kernel patches have not yet been audited.
+- The exact 1.0.5.128 GPL source archive has not yet been obtained and compared with the firmware.
+- No firmware bytes have been modified, no custom image has been built, and nothing has been flashed.
 
 ## Next technical steps
 
-1. Obtain a compatible SquashFS 4.0 XZ extractor and extract the root filesystem.
-2. Inventory all executables, libraries, package/version strings and init scripts.
-3. Identify the Broadcom wireless driver modules and radio configuration for 2.4/5 GHz.
-4. Compare embedded components against vendor advisories and upstream CVE data.
-5. Separate safe userspace hardening from kernel/driver changes requiring the matching vendor source/toolchain.
-
+1. Inspect the extracted inventory and version-string output to identify exact userland binaries and libraries.
+2. Confirm component versions from executable metadata, embedded strings and package/build records; do not infer versions from filenames alone.
+3. Review init scripts and service configuration for unnecessary network listeners, unsafe defaults and exposed management paths.
+4. Identify ELF architecture, ABI and dynamic dependencies before considering replacement binaries.
+5. Obtain the exact 1.0.5.128 GPL source and compare kernel configuration, vendor patches and Broadcom driver build details.
+6. Map confirmed component versions and source code to applicable vulnerabilities, accounting for vendor backports.
+7. Propose narrowly scoped changes first. Preserve the stock kernel, proprietary Broadcom driver and NETGEAR web UI unless source/toolchain evidence supports a safe alternative.
 
 ## Root filesystem extraction — completed 2026-12-05
 
