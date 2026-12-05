@@ -10,6 +10,8 @@ READELF="${ARM_READELF:-arm-linux-gnueabi-readelf}"
 MODULE_DIR="$ROOTFS/lib/modules/2.6.36.4brcmarm+/kernel/lib"
 ACOS="$MODULE_DIR/acos_nat.ko"
 HTTP="$MODULE_DIR/nf_conntrack_http.ko"
+GUSTER="$MODULE_DIR/guster.ko"
+DNSHIJACK="$MODULE_DIR/br_dns_hijack.ko"
 
 for tool in "$OBJDUMP" "$READELF"; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Missing ARM binutils tool: $tool"; exit 2; }
@@ -18,7 +20,7 @@ done
 {
   echo "R6400v2 stock URL filter kernel module audit"
   echo "No module executed; static ELF/symbol/disassembly only."
-  for module in "$ACOS" "$HTTP"; do
+  for module in "$ACOS" "$HTTP" "$GUSTER" "$DNSHIJACK"; do
     echo
     echo "===== $module ====="
     if [[ ! -f "$module" ]]; then
@@ -29,6 +31,11 @@ done
     "$READELF" -h "$module" | grep -E 'Class:|Data:|Machine:|Flags:' || true
     echo "-- URL/HTTP related symbols --"
     "$READELF" -Ws "$module" | grep -Ei 'HTTP|URL|extract_url|conntrack|inspect|packet|host|tls|ssl|https' || true
+    if [[ "$(basename "$module")" == "guster.ko" || "$(basename "$module")" == "br_dns_hijack.ko" ]]; then
+      full="$OUT/$(basename "$module").full.asm"
+      "$OBJDUMP" -drwC "$module" > "$full" 2>&1 || true
+      echo "-- full disassembly saved: $full --"
+    fi
     echo "-- selected function disassembly --"
     for symbol in \
       FW_HTTPURLFilterInspect FW_HTTPURLFilterInspect2 \
