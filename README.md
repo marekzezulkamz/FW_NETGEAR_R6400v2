@@ -34,3 +34,12 @@ Project goal: analyze and, where technically safe, improve the stock NETGEAR R64
 ## Safety
 
 No modified firmware is currently produced or approved for installation. Treat all experimental images as untrusted until independently validated.
+
+## Automated analysis pipeline
+
+A GitHub Actions workflow downloads the exact official 1.0.5.128 firmware and
+matching GPL source archive, extracts the SquashFS 4.0/XZ root filesystem,
+inventories executables/libraries/services and Broadcom kernel modules, and
+publishes a report artifact. It does not modify firmware or upload a flashable
+image. See `tools/analyze_firmware.sh` and
+`.github/workflows/firmware-analysis.yml`.
