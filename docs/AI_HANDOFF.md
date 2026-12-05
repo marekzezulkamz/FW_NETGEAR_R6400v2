@@ -253,3 +253,18 @@ Read [analysis/targeted-static-findings-2026-12-05.md](../analysis/targeted-stat
 - New targeted scanner: `tools/audit_filtering_deep.py`; latest workflow run should publish `filtering-deep-audit.txt`.
 
 Latest targeted scanner workflow commit: `2aa28e6c479e5533cae5ca85baabe71275f788dc`. At handoff time run `47504807609` was in progress. Inspect its completion and artifact before relying on its detailed offsets.
+
+
+### 13.1 Circle / Bitdefender and DNS findings
+
+- The stock rootfs includes `/bin/startcircle`, a Circle Smart Parental Controls boot script. It loads `ip_set.ko`, `xt_set.ko`, several `ip_set_hash_*.ko` modules and `skipctf.ko`; creates IP sets including `filtered`; rejects/drops matching TCP/UDP and redirects matching TCP ports 80 and 443 to a local REDIRECT path. It also redirects LAN UDP/53 to a local resolver path. Its IPv6 UDP/53 redirect line is commented out and the script later sets IPv6 forwarding to 0. This is a separate Circle subsystem, not proof that legacy Block Sites handles HTTPS. Do not enable it as a shortcut.
+- The Bitdefender archive `/opt/bit/bitdefender.tar` has 312 regular members. Static strings show a `GUSTER` chain for TCP 80/443 with IPv4 and IPv6 iptables operations. Full script/config inventory is being produced by `tools/audit_filtering_payloads.py` as `filtering-payload-audit.txt`.
+- Stock dnsmasq is version `2.78`. Its binary contains the diagnostic `recompile with HAVE_IPSET defined to enable ipset directives`; in dnsmasq source this text is in the `#ifndef HAVE_IPSET` path. Treat stock dnsmasq as built without the DNS `ipset=/domain/set` directive. Do not assume it can feed Circle's IP sets directly.
+- `/sbin/acos_service` and `/usr/lib/libacos_shared.so` contain DNAT templates for TCP 80/443 to only 75.2.84.193 and 99.83.191.32 (currently listed as `www.routerlogin.net` A records). These strings are adjacent to Bitdefender/bdbroker references, so exact purpose remains unresolved; do not call them generic HTTPS URL filtering.
+
+### 13.2 Latest workflow artifacts and GPL status
+
+- Targeted deep audit run `47505097655` succeeded. Artifact `r6400v2-1.0.5.128-lab-rootfs`, ID `15925434556`: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions/runs/47505097655/artifacts/15925434556. It includes `filtering-deep-audit.txt` and `filtering-payload-audit.txt`.
+- The official GPL index has a direct anchor for the exact 1.0.5.128 archive, but the linked URL returned HTTP 404. The nearest 1.0.4.128 archive URL also returned HTTP 404.
+- Older 1.0.4.126 and 1.0.4.120 archive probes are now being added to the lab workflow. They are fallback reference sources only, not exact-version source trees.
+- The older inventory workflow now extracts exactly the SquashFS `bytes_used`, disables xattr restoration, and packages reports outside the directory being archived. Run `47505142993` succeeded; artifact ID `15926521137`: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions/runs/47505142993/artifacts/15926521137.
