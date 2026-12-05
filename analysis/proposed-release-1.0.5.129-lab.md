@@ -110,3 +110,40 @@ Still not verified from the extracted web UI or CGI binaries:
 ### Status
 
 **Documentation-level review completed; implementation-level review and functional tests not yet performed.** The current repository contains the firmware extraction and inventory tools, not the extracted web assets or CGI source. No claim is made that the current firmware successfully blocks HTTPS or that its firewall rules have passed these tests. Do not change the live firmware or flash a candidate on the basis of this first pass.
+
+
+## Verified manual details — refined findings (2026-12-05)
+
+The official R6400v2 manual provides several implementation-relevant facts:
+
+- The Block Sites UI has three user-visible states/options: **Never**, **Per Schedule**, and **Always** (the procedure explicitly documents Per Schedule and Always; Never is the disabled state shown in the legacy UI family).
+- The entry field accepts a **keyword or domain name**, not just a canonical hostname.
+- NETGEAR's own example says keyword `XXX` blocks `http://www.badstuff.com/xxx.html`. This is evidence that the feature was designed around matching URL/keyword text; it is not evidence that TLS-encrypted HTTPS requests can be inspected.
+- The manual says `.com` can be entered to allow only domains with suffixes such as `.edu` or `.gov`, and a single period `.` blocks all Internet browsing. This broad matching behavior must be treated as intentional legacy behavior and carefully preserved or explicitly changed in any redesigned UI.
+- The documented list limit is **32 entries**.
+- A change is not effective merely by adding an entry: the user must press **Apply**, after which the manual says keyword blocking takes effect.
+- Deleting one entry or clearing the list is followed by **Apply** to save the change.
+- The trusted-IP exception is a single fixed IP address.
+- Block Sites and Block Services share one schedule. A schedule change can therefore affect both types of filtering.
+- Block Services supports predefined services or user-defined TCP, UDP, or TCP/UDP port ranges and target scope of one IP, an IP range, or all LAN IP addresses.
+
+Primary source: official R6400v2 User Manual, Chapter 4, printed pages 49–53:
+https://www.downloads.netgear.com/files/GDC/R6400v2/R6400v2_UM_EN.pdf
+Relevant extracted manual lines in the web review: 1427–1441 (Block Sites), 1457–1462 (delete/clear), 1464–1504 (service blocking), 1509–1525 (trusted IP), 1526–1544 (shared schedule).
+
+### Concrete compatibility requirements for a replacement Block Sites implementation
+
+1. Preserve the existing form field names, CGI action names, response format and configuration keys until they have been mapped from the actual firmware files.
+2. Preserve the existing 32-entry limit in the compatibility layer unless a migration path and storage bounds are proven.
+3. Preserve Never / Always / Per Schedule semantics and the shared schedule dependency, or make a deliberate documented change with explicit UI wording.
+4. Ensure Add, Delete, Clear and Apply have distinct, deterministic semantics. The displayed list must be reloaded from persisted backend state after Apply; do not treat a client-side row change as proof of enforcement.
+5. Validate entry length, character set and count on the server side. Escape values when rendered back into HTML. Never concatenate an untrusted keyword into a shell command.
+6. Treat a literal period and suffix-like values as high-impact patterns. Add confirmation text for any future UI redesign, but do not silently change stock semantics in a compatibility patch.
+7. Make trusted-IP parsing strict: accept one valid LAN IPv4 address only, require it to be fixed/reserved, and ensure the exception cannot accidentally bypass unrelated firewall protections.
+8. Test the common schedule once across both site and service filtering, including time-zone and daylight-saving transitions.
+9. Do not promise HTTPS site filtering unless packet-level tests prove the implementation blocks it. If HTTPS/domain filtering is a goal, use a separate design based on enforceable DNS policy and explain bypass limitations (DoH/DoT, VPN, alternate resolvers, IPv6 and hard-coded IPs).
+10. Keep the existing web UI appearance and CGI contracts; isolate any new filtering engine behind the existing backend interface.
+
+### Updated conclusion
+
+The manual confirms the legacy feature's documented contract and its limitations as a keyword/domain list with 32 entries and shared scheduling. It does **not** reveal the actual 1.0.5.128 CGI names, JavaScript, firewall chains, matching mechanism or HTTPS behavior. Those remain binary-audit tasks. The next code-level step is to inspect the `/www` assets, CGI executables and firewall/init scripts in the extracted artifact; no implementation claim is made until that inspection is complete.
