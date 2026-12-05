@@ -3,7 +3,7 @@
 Date: 2026-12-05
 Target: NETGEAR R6400v2, stock baseline 1.0.5.128_10.0.104
 Development branch: feature/lan-ssh-prep
-Status: preparation files added; no Dropbear binary built; no firmware image changed.
+Status: guarded rootfs assembly stage committed; no Dropbear binary built; no SquashFS/CHK firmware image produced.
 
 ## User-confirmed scope
 
@@ -14,6 +14,8 @@ Direct SSH login to the router only (for example `ssh root@192.168.1.1`). No SSH
 - `tools/build_dropbear.sh`: guarded cross-build helper. Requires an unpacked source tree, exact target triplet, cross compiler, and empty staging directory supplied explicitly. Does not guess CPU flags, libc, ABI, or static linking. Builds only `dropbear` and `dropbearkey`.
 - `firmware-overlay/ssh/ssh.conf.example`: default-off configuration contract.
 - `firmware-overlay/ssh/README.md`: runtime and integration requirements. No init script is installed or registered yet.
+- `tools/assemble_rootfs.sh`: copies an extracted stock rootfs into a fresh staging directory, applies a rootfs-relative overlay, and emits a SHA-256 file manifest. It explicitly does not pack SquashFS or create a CHK image.
+- `firmware-overlay/rootfs/`: empty rootfs-relative overlay root. It intentionally contains no active files until target paths and runtime integration are verified.
 
 The daemon runtime is intended to use public-key-only authentication (`-s`) and disable TCP forwarding (`-j -k`). It must bind to the exact LAN management address, not `0.0.0.0`, and the WAN/guest/DMZ firewall policy must be installed before daemon startup.
 
@@ -47,4 +49,4 @@ NETGEAR's official 1.0.5.128 page identifies the exact firmware release and down
 
 ## Current outcome
 
-Preparation is underway in an isolated branch. No source archive or compatible toolchain has yet been confirmed, no Dropbear binary has been compiled, and no SSH service has been added to the firmware. Do not flash anything from this branch.
+Rootfs assembly scaffolding is committed on the isolated branch. The assembly script has not yet been executed in this session. No exact GPL source archive or compatible toolchain has been confirmed, no Dropbear binary has been compiled, and no SSH service has been added. No SquashFS or CHK image exists. Do not flash anything from this branch.
