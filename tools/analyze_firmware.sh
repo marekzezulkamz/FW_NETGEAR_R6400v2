@@ -16,14 +16,18 @@ sha256sum "$CHK" | tee firmware.sha256
 echo "[2/7] Resolve exact-version GPL source URL from NETGEAR's live index"
 curl -fL --retry 3 "https://www.downloads.netgear.com/files/GDC/2649_GPLv1.html" -o gpl-index.html
 python3 - <<'PY'
-import re
 s=open('gpl-index.html',encoding='utf-8',errors='replace').read()
 p=s.find('R6400v2')
-print('Index context:',s[max(0,p-1000):p+2500])
-if p < 0:
-    raise SystemExit('R6400v2 not found in current GPL index')
-for href in re.findall(r'href=["\\']([^"\\']+)["\\']',s[max(0,p-5000):p+12000],re.I):
-    print('NEARBY_HREF:',href)
+print('R6400v2 index position:',p)
+print('HTML around model entry:')
+print(s[max(0,p-1500):p+3500])
+from html.parser import HTMLParser
+class P(HTMLParser):
+    def handle_starttag(self,tag,attrs):
+        for k,v in attrs:
+            if k.lower() == 'href' and v and ('.zip' in v.lower() or 'gpl' in v.lower() or '6400' in v.lower()):
+                print('CANDIDATE_HREF:',v)
+P().feed(s)
 PY
 mkdir -p gpl-source
 find gpl-source -maxdepth 3 -type f -printf '%p %s bytes\\n' | sort > gpl-file-list.txt
