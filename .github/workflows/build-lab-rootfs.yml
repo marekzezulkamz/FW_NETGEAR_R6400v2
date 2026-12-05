@@ -61,6 +61,19 @@ jobs:
             echo "Exact-version GPL archive was not confirmed at the candidate URL."
           fi
 
+      - name: Probe nearest published GPL source baseline
+        run: |
+          GPL_FALLBACK_URL="https://www.downloads.netgear.com/files/GPL/R6400v2-V1.0.4.128_10.0.104_src.zip"
+          HTTP_CODE="$(curl --location --silent --show-error --output work/gpl-1.0.4.128.zip --write-out '%{http_code}' "$GPL_FALLBACK_URL" || true)"
+          echo "Nearest GPL baseline HTTP status: $HTTP_CODE"
+          if [[ "$HTTP_CODE" == "200" ]] && unzip -tq work/gpl-1.0.4.128.zip; then
+            echo "Valid nearest-version GPL archive; selected inventory:"
+            unzip -Z1 work/gpl-1.0.4.128.zip | tee work/gpl-1.0.4.128-file-list.txt | grep -Ei 'toolchain|gcc|buildroot|linux|uClibc|source|Makefile' | head -n 160 || true
+          else
+            rm -f work/gpl-1.0.4.128.zip
+            echo "Nearest-version GPL archive was not confirmed."
+          fi
+
       - name: Extract kernel and root filesystem
         run: |
           python3 tools/analyze_firmware.py work/stock.chk --out work
@@ -119,6 +132,15 @@ jobs:
             work/rootfs-inventory.txt work/target-abi-report.txt \
             work/web-firewall-audit.json work/runtime-components-audit.txt \
             work/filtering-deep-audit.txt
+
+      - name: Upload nearest-version GPL source baseline when available
+        if: hashFiles('work/gpl-1.0.4.128.zip') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: r6400v2-1.0.4.128-gpl-source-baseline
+          path: work/gpl-1.0.4.128.zip
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload matching GPL source archive when available
         if: hashFiles('work/gpl-source.zip') != ''
