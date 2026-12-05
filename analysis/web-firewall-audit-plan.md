@@ -7,7 +7,7 @@ Target: NETGEAR R6400v2 firmware 1.0.5.128_10.0.104
 
 - Added `tools/audit_web_firewall.py`, a read-only discovery scanner.
 - Fixed the relative path to `extract_kernel.py` in `tools/analyze_firmware.sh`; it now resolves the helper relative to the script, not the caller's current directory.
-- Corrected the shell script's GPL status output: it no longer gives the impression that an exact-version source archive has been downloaded. It records that the 1.0.5.128 archive remains unverified.
+- Corrected the shell script's GPL status output: it no longer gives the impression that an exact-version source archive has been downloaded. The official NETGEAR GPL index does list R6400v2 firmware 1.0.5.128, but the R6400v2 version entry is plain text without a linked archive URL. The exact source archive therefore remains unidentified and unverified.
 - The scanner searches web, CGI, shell, init, configuration and binary string content for Block Sites, Block Services, keyword, trusted IP, schedule, CGI, iptables and firewall indicators. It records paths, hashes, offsets, bounded excerpts and form/link actions. It does not execute firmware binaries or modify the rootfs.
 
 ## How to run the scanner
@@ -31,7 +31,12 @@ The stock Block Sites feature is a legacy keyword/domain list:
 
 Block Services is separate: protocol and port-based rules, scoped to one LAN IP, an IP range or all LAN IPs. The schedule is shared with Block Sites. Access Control is a separate MAC-based network admission control feature.
 
+## GPL source availability — new finding
+
+The official NETGEAR GPL index explicitly lists `R6400v2` and includes firmware version `1.0.5.128` in its supported-version list. However, unlike many other product/version entries on the same page, the R6400v2 entry is rendered as plain text rather than a clickable download link. This confirms that NETGEAR advertises GPL source coverage for this firmware version; it does **not** identify a retrievable archive URL or prove that the archive currently exists at a guessed filename. Do not treat a guessed `*_src.zip` URL as confirmed. Next source-retrieval path is to obtain the exact archive URL from NETGEAR support or another verifiable NETGEAR-hosted index/response, then hash and compare its version metadata before using it.
+
 Primary sources:
+- NETGEAR GPL index: https://www.downloads.netgear.com/files/GDC/2649_GPLv1.html (R6400v2 entry lists 1.0.5.128)
 - R6400v2 User Manual: https://www.downloads.netgear.com/files/GDC/R6400v2/R6400v2_UM_EN.pdf
 - NETGEAR Block Sites help: https://kb.netgear.com/24053/How-do-I-block-Internet-sites-from-the-router-web-interface
 - NETGEAR firmware 1.0.5.128 release page: https://kb.netgear.com/000066379/R6400v2-Firmware-Version-1-0-5-128
@@ -52,6 +57,8 @@ Primary sources:
 | Area | Status |
 |---|---|
 | Official manual contract | Confirmed from documentation |
+| NETGEAR GPL index lists 1.0.5.128 | Confirmed; no clickable archive link on R6400v2 entry |
+| Exact GPL source archive URL / bytes | Not yet identified or verified |
 | Scanner committed | Yes |
 | Shell helper path correction | Committed; not executed here |
 | Exact UI routes / CGI mapping | Not yet inspected from extracted files |
