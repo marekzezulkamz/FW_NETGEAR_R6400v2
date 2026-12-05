@@ -102,6 +102,17 @@ def main() -> None:
             out.append("TAR ERROR: " + str(exc))
         out.append("")
 
+    # Inventory the actual IP-set modules, helper module and userspace ipset binary.
+    out.append("## Relevant stock kernel modules and commands")
+    for path in sorted(root.rglob("*")):
+        name = path.name.lower()
+        if path.is_file() and not path.is_symlink() and (
+            name in {"ipset", "xt_set.ko", "ip_set.ko", "skipctf.ko", "nf_conntrack_http.ko", "acos_nat.ko"}
+            or name.startswith("ip_set_hash_")
+        ):
+            raw = path.read_bytes()
+            out.append(f"{path.relative_to(root)} bytes={len(raw)} sha256={hashlib.sha256(raw).hexdigest()}")
+
     # Record selected protocol strings from the stock HTTP conntrack module.
     module = root / "lib/modules/2.6.36.4brcmarm+/kernel/lib/nf_conntrack_http.ko"
     if module.is_file():
@@ -125,7 +136,31 @@ def main() -> None:
 
     args.out.write_text("\n".join(out) + "\n", encoding="utf-8")
     print(f"Wrote payload inspection to {args.out}")
-    print("\n".join(out[:320]))
+    # Print the complete Circle boot script, but omit the long Bitdefender
+    # archive filename inventory so useful GUSTER/filtering excerpts remain
+    # visible in the Actions log.
+    start = out.index("## /bin/startcircle") if "## /bin/startcircle" in out else -1
+    end = out.index("## /opt/bit/bitdefender.tar") if "## /opt/bit/bitdefender.tar" in out else -1
+    if start >= 0:
+        print("\n".join(out[start:end if end > start else len(out)]))
+    if end >= 0:
+        relevant_start = out.index("### relevant text/config/script contents", end)
+        emitted = 0
+        for line in out[end:]:
+            if line == "### member inventory":
+                continue
+            if line == "### relevant text/config/script contents":
+                print(line)
+                continue
+            if line.startswith("#### ") or (relevant_start >= 0 and RELEVANT.search(line)):
+                print(line)
+                emitted += 1
+                if emitted >= 240:
+                    print("STOP: console excerpt limit reached; full report is in the artifact.")
+                    break
+    module_start = out.index("## Relevant stock kernel modules and commands")
+    print("\n".join(out[module_start:]))
+
 
 
 if __name__ == "__main__":
