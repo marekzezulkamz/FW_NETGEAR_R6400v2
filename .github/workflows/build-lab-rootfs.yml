@@ -57,7 +57,7 @@ jobs:
             echo "## ELF executables and shared objects"
             find work/stock-rootfs -type f -print0 | xargs -0 file | grep -E 'ELF|shared object' || true
             echo "## Dynamic loaders and C libraries"
-            find work/stock-rootfs -type f -o -type l | grep -E '/(ld[^/]*\\.so|libc\\.so|libuClibc[^/]*|libc\\.so\\.[0-9]+)$' || true
+            find work/stock-rootfs \( -type f -o -type l \) | grep -E '/(ld[^/]*\.so|libc\.so|libuClibc[^/]*|libc\.so\.[0-9]+)$' || true
             echo "## Existing SSH-related files"
             find work/stock-rootfs -iname '*dropbear*' -o -iname '*ssh*' -o -iname '*authorized_keys*'
           } | tee work/target-abi-report.txt
@@ -72,7 +72,6 @@ jobs:
 
       - name: Package reproducible lab analysis artifact
         run: |
-          cp work/firmware-metadata.json work/
           tar -czf r6400v2-lab-rootfs.tar.gz \
             work/lab-rootfs work/lab-rootfs.manifest.sha256 \
             work/firmware-metadata.json work/squashfs-superblock.txt \
