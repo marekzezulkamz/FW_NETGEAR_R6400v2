@@ -268,3 +268,35 @@ Latest targeted scanner workflow commit: `2aa28e6c479e5533cae5ca85baabe71275f788
 - The official GPL index has a direct anchor for the exact 1.0.5.128 archive, but the linked URL returned HTTP 404. The nearest 1.0.4.128 archive URL also returned HTTP 404.
 - Older 1.0.4.126 and 1.0.4.120 archive probes are now being added to the lab workflow. They are fallback reference sources only, not exact-version source trees.
 - The older inventory workflow now extracts exactly the SquashFS `bytes_used`, disables xattr restoration, and packages reports outside the directory being archived. Run `47505142993` succeeded; artifact ID `15926521137`: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions/runs/47505142993/artifacts/15926521137.
+
+## 14. Superseding update — 2026-12-05 afternoon
+
+This section supersedes older workflow/artifact references above where they conflict.
+
+Current working branch head after the latest documentation commit:
+- Branch: `feature/lan-ssh-prep`
+- Commit: `34b9a7d86cdd855c09feda4dd99fba538ae5297a`
+- Parent analysis/build commit: `643910f6bb72abcf9f2cd4f727c575b28827241f`
+
+Latest successful Actions runs for that parent commit:
+- Lab rootfs + targeted ARM kernel disassembly: run `47505558624`, artifact ID `15926482168`: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions/runs/47505558624/artifacts/15926482168
+- Stock firmware analysis: run `47505558621`, artifact ID `15927115300`: https://github.com/marekzezulkamz/FW_NETGEAR_R6400v2/actions/runs/47505558621/artifacts/15927115300
+- Both jobs completed successfully. The lab artifact contains the disassembly files for `acos_nat.ko`, plus `filtering-deep-audit.txt` and `filtering-payload-audit.txt`. It is still an analysis/rootfs artifact, not a flashable image.
+
+New confirmed static findings (full detail in `analysis/targeted-static-findings-2026-12-05.md`):
+
+1. ARM disassembly of stock `acos_nat.ko` confirms the legacy Block Sites implementation parses plaintext HTTP request/header data (including `Host:` and `HTTP/1`) and calls string matching against the configured URL/keyword table. It is not a generic HTTPS filter and does not parse TLS ClientHello/SNI in that path.
+2. The Bitdefender Guster engine embedded in `/opt/bit/bitdefender.tar` is a separate TLS-aware inspection engine. Its ARM binary contains TLS 1.3, ClientHello SNI, HTTPS-handshake, certificate, `http_host`, `urlstatus`, and `block_flow` evidence. The Guster shell scripts route TCP 80/443 through NFQUEUE for IPv4 and IPv6.
+3. The stock `acos_service` startup path calls the Bitdefender startup helper in router mode, starts `/opt/bitdefender/bin/bd`, and loads `guster.ko`. AP mode takes a different path and stops the agent. The `bd` script creates the GUSTER iptables chains and starts `bdgusterd` and related services. This proves a vendor startup path exists in the exact R6400v2 firmware; it does not yet prove the engine is running or enforcing rules on a live router.
+4. The embedded Bitdefender default storage data has `/global/protection/enabled=0`, `app_id=com.netgear.boxlight`, `device_model=phase1`; its updater config says `netgear_r7000p_boxlight`. The Guster config has `iot_only: true`, `urlstatus_enable: true`; the URL-status rule requires at least `basic` subscription. These are major gating/compatibility questions. Do not flip the protection flag or copy/enable the package blindly.
+5. The UI has an Armor dashboard tile and references `NetgearArmor.htm`, but that page is absent from the extracted `www` tree. Treat the UI integration as potentially stale or incomplete until CGI/NVRAM behavior is mapped.
+
+Updated next actions:
+- Trace the Guster lifecycle end-to-end in `acos_service`, `bd`, `bdgusterd`, and `guster`: what starts automatically, which flags suppress it, whether its config is downloaded from cloud, and whether it can accept a local domain policy without subscription/cloud access.
+- Identify the source/format for Guster's `hosts` / `hosts_stream` policy and the semantics of `iot_only`. Determine whether it can safely block a user-supplied hostname list for all LAN clients.
+- Inspect the missing Armor page references, CGI tokens, NVRAM keys (`armor_enable`, `bd_enable_status`, `bd_enabled_target`) and UI status rendering. Do not create a replacement UI until the backend contract is understood.
+- Verify Guster's NFQUEUE/kernel dependencies, IPv4/IPv6 rules, CTF acceleration interactions, and memory/CPU footprint before considering reuse.
+- Continue SSH work separately: no Dropbear build or SSH integration has been verified; keep SSH disabled by default and LAN-only.
+- No router was accessed or flashed. Do not flash; no CHK image is built or validated.
+
+Important distinction: Guster's TLS/SNI capability is a promising discovery, not yet a working custom HTTPS blocklist. The immediate task is to determine whether the vendor engine can be safely repurposed using local policy, rather than implementing a second TLS inspector or assuming DNS-only filtering is the only option.
