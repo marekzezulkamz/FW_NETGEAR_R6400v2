@@ -99,10 +99,10 @@ jobs:
         run: |
           python3 tools/audit_web_firewall.py work/stock-rootfs --out work/web-firewall-audit.json
           python3 tools/audit_runtime_components.py work/stock-rootfs --out work/runtime-components-audit.txt
-          python3 tools/audit_filtering_deep.py work/stock-rootfs --out work/filtering-deep-audit.txt work/filtering-payload-audit.txt
+          python3 tools/audit_filtering_deep.py work/stock-rootfs --out work/filtering-deep-audit.txt
           python3 tools/audit_filtering_payloads.py work/stock-rootfs --out work/filtering-payload-audit.txt
           echo "Audit reports created:"
-          ls -lh work/web-firewall-audit.json work/runtime-components-audit.txt work/filtering-deep-audit.txt
+          ls -lh work/web-firewall-audit.json work/runtime-components-audit.txt work/filtering-deep-audit.txt work/filtering-payload-audit.txt
 
       - name: Summarize static audit evidence
         run: |
