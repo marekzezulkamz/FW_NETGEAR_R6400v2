@@ -28,23 +28,39 @@ It also found the existing UI/config keys:
 
 This proves the stock web server contains the legacy URL-filter API and configuration path. It does **not** prove the runtime packet-matching behavior by itself. The new targeted report generator is `tools/audit_filtering_deep.py`; the workflow run should produce `filtering-deep-audit.txt` with byte offsets and surrounding strings for these symbols.
 
-## 2. The observed port-443 DNAT strings are not evidence of general HTTPS site filtering
+## 2. Port-443 NAT strings: multiple distinct filtering subsystems exist
 
-The broad binary scan found in `/sbin/acos_service` a command template matching two destination IPv4 addresses, `75.2.84.193` and `99.83.191.32`, with TCP destination ports 80 and 443 and DNAT to a variable local destination.
+The targeted scan found two different mechanisms. They must not be conflated.
 
-Current external DNS information for `www.routerlogin.net` lists exactly those two IPv4 addresses. The same source describes `www.routerlogin.net` as NETGEAR's router login/setup site and reports HTTPS support. NETGEAR's own R6400v2 manual repeatedly directs the user to `www.routerlogin.net` to access the router UI.
+### 2.1 Routerlogin-address DNAT templates in stock NAT components
+
+The stock `/sbin/acos_service` and `/usr/lib/libacos_shared.so` contain DNAT command templates for TCP ports 80 and 443, matching only destination addresses `75.2.84.193` and `99.83.191.32`, then DNAT to a variable local destination. Current external DNS information lists those two addresses for `www.routerlogin.net`, the NETGEAR router-login hostname.
 
 Sources:
-- DNS/address evidence: https://www.ipaddress.com/website/www.routerlogin.net/ (observed A records 75.2.84.193 and 99.83.191.32; page updated 2026-10-23).
+- DNS/address evidence: https://www.ipaddress.com/website/www.routerlogin.net/ (A records 75.2.84.193 and 99.83.191.32; page updated 2026-10-23).
 - NETGEAR R6400v2 manual: https://www.downloads.netgear.com/files/GDC/R6400v2/R6400v2_UM_EN.pdf
-- Manual's access-control section documents keyword blocking, 32 entries, schedules and trusted-IP exceptions (pages 49–53).
 
-**Interpretation, with a confidence boundary:** the two-address/ports-80-and-443 DNAT template is consistent with intercepting traffic to the routerlogin.net management hostname and redirecting it to the router's local management service. It is not a generic rule that matches arbitrary HTTPS destination hosts, and therefore must not be presented as evidence that the stock Block Sites engine can inspect or block arbitrary HTTPS websites. The exact call site and target variable still need disassembly/control-flow analysis of `acos_service`.
+However, the strings in `acos_service` are adjacent to commands that load/start the Bitdefender payload, and a related copy appears in `libacos_shared.so` with the `bdbroker-client` identifier nearby. Therefore, the exact purpose is **not yet established**. It may be router-login hostname handling or part of the vendor security/parental-control integration. Disassembly and call-site tracing are required. What is established is that these rules match only two fixed destination IPs, not arbitrary HTTPS destination hosts; they do not prove generic HTTPS URL inspection.
 
-A separate Netgear community answer for the R6400 family explicitly describes the legacy Block Sites feature as HTTP-only:
+### 2.2 Circle filtering has a separate IP-set redirect path for both HTTP and HTTPS
+
+The stock rootfs includes `/bin/startcircle` (3,618 bytes). Static strings in that script show it:
+- loads `ip_set.ko`, `xt_set.ko`, and the `ip_set_hash_ip`, `ip_set_hash_net`, `ip_set_hash_ipportip` modules;
+- creates a `circleservers` IP set and uses a `filtered` IP set;
+- redirects TCP port 80 **and** TCP port 443 for destinations matching `filtered` to a local REDIRECT path;
+- sets up Circle service processes and updater scripts.
+
+This is meaningful evidence that the firmware contains a separate Circle parental-control mechanism that can act on IP-set-selected HTTPS connections. It is not evidence that the legacy Block Sites keyword engine does the same thing. IP-based matching also does not identify a hostname when many domains share an IP, and the actual Circle runtime path still needs to be traced/tested.
+
+The Bitdefender archive `/opt/bit/bitdefender.tar` also contains strings for a `GUSTER` chain applied to TCP 80/443, including IPv4 and IPv6 iptables operations. Its script/config contents are now being inventoried separately.
+
+### 2.3 Legacy Block Sites remains a distinct HTTP URL-filter path
+
+The `/usr/sbin/httpd` binary contains `FW_HTTPURLFilterInspect*`, `Nat_HTTPURLFilterProcessOutPacket*` and `agApi_fwURLFilter*` symbols. NETGEAR's manual documents keyword/domain entries, 32-entry limit, schedule mode and trusted-IP exception (pages 49–53). A NETGEAR community answer for the R6400 family explicitly describes the legacy Block Sites feature as HTTP-only:
 https://community.netgear.com/discussions/home-wifi-routers-general/how-to-block-a-specific-site/1213084/replies/1214051
 
-That matches the legacy `HTTPURLFilter` naming and the documented limitation that HTTPS encrypts URL paths and page content.
+This matches the HTTP URL-filter function names and the fact that HTTPS encrypts URL paths and page content. The legacy feature should not be assumed to inspect arbitrary HTTPS traffic.
+
 
 ## 3. SSH-related files are likely mDNS service advertisements, not SSH daemons
 
@@ -74,7 +90,7 @@ Result: HTTP 404. The workflow did not upload a GPL source artifact. This proves
 2. Use ARM-aware `readelf`/disassembly on `/sbin/acos_service` and `/usr/sbin/httpd` to map the string references to call sites and establish whether the 443 DNAT path is solely routerlogin interception.
 3. Identify the exact kernel module and packet path used by `Nat_HTTPURLFilterProcessOutPacket`; check whether it parses plaintext HTTP request lines/Host headers or any TLS metadata. Do not infer HTTPS capability from function names alone.
 4. Inspect the full CGI/UI forms and NVRAM save/apply path for keyword count, schedule mode and trusted-IP precedence.
-5. Inventory dnsmasq startup arguments, version, config files and IPv6 behavior before designing DNS-based HTTPS domain blocking.
+5. Inspect `/bin/startcircle` and the Bitdefender archive scripts/configs to distinguish their IP-set/HTTPS handling from legacy Block Sites. Inventory dnsmasq startup arguments, version, config files and IPv6 behavior before designing DNS-based HTTPS domain blocking.
 6. For SSH, inspect Avahi service discovery, startup scripts, all ELF strings and listeners; then determine whether any existing daemon is present before adding Dropbear.
 7. Keep new features disabled by default and do not create a flashable image until the image format and recovery path are validated.
 
@@ -84,5 +100,5 @@ Result: HTTP 404. The workflow did not upload a GPL source artifact. This proves
 - The observed port-443 DNAT rule is tied to the two current routerlogin.net addresses; it is not proof of general HTTPS URL filtering.
 - Existing SSH-named XML files are mDNS service descriptors, not proven daemon components.
 - Exact GPL archive candidate returned 404.
-- A targeted deep-audit script has been added and wired into GitHub Actions; its run result is pending.
+- Targeted deep audit completed successfully: 97 files had relevant evidence. A second payload inspection for the Circle script and Bitdefender tar is being added to GitHub Actions.
 - No custom firmware, active SSH service, HTTPS blocking code, or flashable CHK image exists.
