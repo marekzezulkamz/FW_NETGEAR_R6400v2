@@ -240,3 +240,16 @@ NETGEAR advisory research has identified historical fixes in releases 1.0.4.118â
 The user wants the AI to continue from repository state rather than restart the project or ask for information already present here. Avoid repeatedly asking permission for routine read-only analysis. Do not ask the user to repeat the device model, firmware version, SSH scope or requested HTTPS blocking behavior. Ask only for a genuinely necessary decision or permission.
 
 **Current truth:** analysis and preparation files exist; the latest lab workflow succeeded; no custom firmware, no integrated SSH, no HTTPS blocking implementation and no flashable CHK image exist.
+
+
+## 13. New findings from the 2026-12-05 deep audit
+
+Read [analysis/targeted-static-findings-2026-12-05.md](../analysis/targeted-static-findings-2026-12-05.md).
+
+- `/usr/sbin/httpd` contains the stock URL-filter API symbols (`FW_HTTPURLFilterInspect*`, `Nat_HTTPURLFilterProcessOutPacket*`, `agApi_fwURLFilter*`) and legacy Block Sites NVRAM/UI keys.
+- `/sbin/acos_service` contains TCP DNAT templates for ports 80/443 targeting only 75.2.84.193 and 99.83.191.32. Those are currently listed as the A records for `www.routerlogin.net`; the rule is consistent with redirecting the router-login hostname to the local UI, not arbitrary HTTPS site inspection. Confirm the call site by disassembly before stating this as proven.
+- `/usr/etc/ssh.service` and `sftp-ssh.service` are Avahi/mDNS XML service advertisements for `_ssh._tcp` and `_sftp-ssh._tcp`, not SSH daemon binaries or init scripts.
+- Candidate exact GPL source URL returned HTTP 404.
+- New targeted scanner: `tools/audit_filtering_deep.py`; latest workflow run should publish `filtering-deep-audit.txt`.
+
+Latest targeted scanner workflow commit: `2aa28e6c479e5533cae5ca85baabe71275f788dc`. At handoff time run `47504807609` was in progress. Inspect its completion and artifact before relying on its detailed offsets.
