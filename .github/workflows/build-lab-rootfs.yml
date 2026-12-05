@@ -87,7 +87,7 @@ jobs:
           tar -czf r6400v2-lab-rootfs.tar.gz \
             work/lab-rootfs work/lab-rootfs.manifest.sha256 \
             work/firmware-metadata.json work/squashfs-superblock.txt \
-            work/rootfs-inventory.txt work/target-abi-report.txt \\
+            work/rootfs-inventory.txt work/target-abi-report.txt \
             work/web-firewall-audit.json work/runtime-components-audit.txt
 
       - name: Upload lab rootfs and audit reports
