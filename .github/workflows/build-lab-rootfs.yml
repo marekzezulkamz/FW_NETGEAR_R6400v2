@@ -75,6 +75,24 @@ jobs:
             echo "Nearest-version GPL archive was not confirmed."
           fi
 
+      - name: Probe older published GPL source baselines
+        run: |
+          while IFS='|' read -r VERSION URL; do
+            OUT="work/gpl-$VERSION.zip"
+            HTTP_CODE="$(curl --location --silent --show-error --output "$OUT" --write-out '%{http_code}' "$URL" || true)"
+            echo "GPL $VERSION HTTP status: $HTTP_CODE"
+            if [[ "$HTTP_CODE" == "200" ]] && unzip -tq "$OUT"; then
+              echo "Valid GPL $VERSION archive; matching inventory:"
+              unzip -Z1 "$OUT" | grep -Ei 'toolchain|gcc|buildroot|linux|uClibc|source|Makefile' | head -n 120 || true
+            else
+              rm -f "$OUT"
+              echo "GPL $VERSION archive not confirmed."
+            fi
+          done <<'EOF'
+          1.0.4.126|https://www.downloads.netgear.com/files/GPL/R6400v2-V1.0.4.126_10.0.102_src.zip
+          1.0.4.120|https://www.downloads.netgear.com/files/GPL/R6400v2-V1.0.4.120_10.0.91_src.zip
+          EOF
+
       - name: Extract kernel and root filesystem
         run: |
           python3 tools/analyze_firmware.py work/stock.chk --out work
@@ -134,6 +152,24 @@ jobs:
             work/rootfs-inventory.txt work/target-abi-report.txt \
             work/web-firewall-audit.json work/runtime-components-audit.txt \
             work/filtering-deep-audit.txt work/filtering-payload-audit.txt
+
+      - name: Upload GPL 1.0.4.126 source baseline when available
+        if: hashFiles('work/gpl-1.0.4.126.zip') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: r6400v2-1.0.4.126-gpl-source-baseline
+          path: work/gpl-1.0.4.126.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload GPL 1.0.4.120 source baseline when available
+        if: hashFiles('work/gpl-1.0.4.120.zip') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: r6400v2-1.0.4.120-gpl-source-baseline
+          path: work/gpl-1.0.4.120.zip
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload nearest-version GPL source baseline when available
         if: hashFiles('work/gpl-1.0.4.128.zip') != ''
