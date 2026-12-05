@@ -199,7 +199,7 @@ No HTTPS filtering code has been added. `analysis/https-site-blocking-design.md`
 Official NETGEAR GPL index:
 https://www.downloads.netgear.com/files/GDC/2649_GPLv1.html
 
-It lists R6400v2 1.0.5.128, but the entry is plain text without a direct clickable archive URL. The workflow probes this candidate:
+It contains a direct anchor for R6400v2 1.0.5.128. The linked candidate URL was probed by GitHub Actions and returned HTTP 404. The workflow is also probing the nearest 1.0.4.128 source archive as a fallback, not as an exact-version source tree. Candidate URL:
 `https://www.downloads.netgear.com/files/GPL/R6400v2-V1.0.5.128_10.0.104_src.zip`
 
 The latest workflow's GPL upload step was skipped. Check the job log for the probe's HTTP status and ZIP test result. Do not state that the exact source archive was obtained unless the artifact actually contains it and its contents have been validated.
