@@ -59,7 +59,7 @@ python3 tools/audit_web_firewall.py /path/to/rootfs --out web-firewall-audit.jso
 
 This is a discovery index, not proof that a matched code path is active or that blocking works. The current documented contract and audit sequence are in [analysis/web-firewall-audit-plan.md](analysis/web-firewall-audit-plan.md).
 
-The helper path in `tools/analyze_firmware.sh` has also been corrected to resolve `extract_kernel.py` relative to the script. The official GPL index does list 1.0.5.128 for R6400v2, but its entry is plain text with no direct archive link. The exact archive remains unidentified; the script does not claim that source code was downloaded.
+The helper path in `tools/analyze_firmware.sh` has also been corrected to resolve `extract_kernel.py` relative to the script. The official GPL index contains a direct anchor for the exact 1.0.5.128 source archive, but the linked URL returned HTTP 404 in the workflow probe. A nearest-version 1.0.4.128 source archive is being tested as a fallback; do not treat it as an exact-version source tree.
 
 
 ## LAN-only SSH preparation
