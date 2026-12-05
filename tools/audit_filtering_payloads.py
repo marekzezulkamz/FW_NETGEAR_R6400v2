@@ -67,6 +67,36 @@ def main() -> None:
                     out.append(f"{m.size:>10}  {m.name}")
                 out.append("### relevant text/config/script contents")
                 emitted = 0
+                # Extract printable strings from the GUSTER daemon and its
+                # handler/firewall components to identify TLS/SNI/HTTP behavior.
+                binary_targets = (
+                    "bitdefender/bin/bdgusterd",
+                    "bitdefender/lib/handlers/libbdgusterhandlers.so",
+                    "bitdefender/lib/libbdpfwmgmt.so",
+                    "bitdefender/bin/iptables-helper",
+                    "bitdefender/bin/bd",
+                )
+                for target in binary_targets:
+                    m = next((x for x in members if x.name == target), None)
+                    if m is None or m.size > 4 * 1024 * 1024:
+                        continue
+                    f = tf.extractfile(m)
+                    if f is None:
+                        continue
+                    data = f.read()
+                    out.append(f"### binary strings: {m.name} ({m.size} bytes, sha256={hashlib.sha256(data).hexdigest()})")
+                    emitted = 0
+                    for item in re.findall(rb"[\\x20-\\x7e]{5,}", data):
+                        value = clean(item.decode("ascii", "replace"))
+                        if re.search(r"(?i)(https?|tls|ssl|sni|x509|certificate|domain|hostname|block|filter|proxy|guster|iptables|nfqueue|original_dst|443|url|dns)", value):
+                            out.append("  " + value[:400])
+                            emitted += 1
+                            if emitted >= 100:
+                                break
+                    if emitted == 0:
+                        out.append("  no matching strings")
+                out.append("### relevant text/config/script contents")
+                emitted = 0
                 for m in members:
                     low = m.name.lower()
                     likely_text = (
@@ -146,13 +176,18 @@ def main() -> None:
     if end >= 0:
         relevant_start = out.index("### relevant text/config/script contents", end)
         emitted = 0
+        in_inventory = False
         for line in out[end:]:
             if line == "### member inventory":
+                in_inventory = True
                 continue
             if line == "### relevant text/config/script contents":
+                in_inventory = False
                 print(line)
                 continue
-            if line.startswith("#### ") or (relevant_start >= 0 and RELEVANT.search(line)):
+            if in_inventory:
+                continue
+            if line.startswith("#### ") or (not line.startswith("### ") and RELEVANT.search(line)):
                 print(line)
                 emitted += 1
                 if emitted >= 240:
