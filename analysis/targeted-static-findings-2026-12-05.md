@@ -113,6 +113,21 @@ The latest inspection of the complete `/opt/bit/bitdefender.tar` payload changes
 
 **Updated direction:** investigate whether the stock Guster stack can safely provide the HTTPS hostname-blocking engine already desired, while preserving the original UI. Prefer reusing a verified vendor-supported mechanism over writing a new TLS packet inspector. First prove its exact runtime/config path and whether a local custom host/domain policy can be supplied without cloud entitlement. This is still static evidence, not a live router test.
 
+
+### 2.6 Guster's local policy parser is not yet a ready-made domain deny-list
+
+Further inspection of Guster's embedded strings found a `block_rules` configuration parser and validation messages for runtime rules. In particular, it contains the explicit validation text:
+
+`domain match only supported for domain-only rules with whitelist action`
+
+The same parser lists rule actions such as `whitelist`, `whitelist_reply`, `block`, `suspicious`, and `scan`, and validates a `domain` field. This is a warning against assuming that a local `block_rules` entry with a domain and `action: block` will work. The visible validation message suggests the direct domain matcher is restricted to whitelist rules; exact schema and control flow still need disassembly or source-level confirmation.
+
+The binary also exposes `hosts_stream`, `match_host`, and host/domain caches, but no verified local host-blocklist file or supported config contract has been found yet. The shipped `guster.yaml` does not define a user blocklist. The included `urlstatus` detection rules use `http_host` as report metadata and `block_flow` for cloud/status detections; that is not proof of an arbitrary local hostname deny-list.
+
+The web UI evidence is incomplete too: `www/DashBoard.htm` shows an Armor tile and calls `setArmorState()`, then navigates to `NetgearArmor.htm`; that target page is absent from the extracted `www` directory. The UI contains Armor modal/CSS/string-table remnants and an `armor_enable` server token, but the missing page means a usable local Armor management UI has not been demonstrated.
+
+Practical consequence: Guster is a promising vendor TLS/SNI inspection component, but it is **not yet proven to support the requested local custom domain blocklist**. Continue tracing cloud-delivered detection rules, runtime-rule validation, and the backend NVRAM/CGI contract before considering reuse.
+
 ## 3. DNS engine constraint discovered in the stock image
 
 The stock `/usr/sbin/dnsmasq` binary contains the version string `dnsmasq-2.78`. It also contains the exact diagnostic:
