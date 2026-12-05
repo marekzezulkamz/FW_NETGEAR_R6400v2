@@ -44,13 +44,17 @@ trx=0x3a
 kernel_rel, rootfs_rel, _=struct.unpack_from('<III',b,trx+16)
 root=trx+rootfs_rel
 assert b[root:root+4] == b'hsqs'
-open('rootfs.squashfs','wb').write(b[root:])
+used=struct.unpack_from('<Q',b,root+40)[0]
+assert 0 < used <= len(b)-root
+squash=b[root:root+used]
+open('rootfs.squashfs','wb').write(squash)
 print('CHK sha256:', hashlib.sha256(b).hexdigest())
 print('rootfs offset:', hex(root))
-print('rootfs sha256:', hashlib.sha256(b[root:]).hexdigest())
+print('rootfs bytes_used:', used)
+print('rootfs sha256:', hashlib.sha256(squash).hexdigest())
 PY
 unsquashfs -s rootfs.squashfs | tee squashfs-superblock.txt
-unsquashfs -d rootfs rootfs.squashfs >/dev/null
+unsquashfs -no-xattrs -d rootfs rootfs.squashfs >/dev/null
 echo "Extracted files: $(find rootfs -type f | wc -l)"
 
 echo "[4/7] Inventory binaries, libraries and services"
