@@ -135,12 +135,27 @@ def main() -> None:
     out.append("## Relevant stock kernel modules and commands")
     for path in sorted(root.rglob("*")):
         name = path.name.lower()
-        if path.is_file() and not path.is_symlink() and (
-            name in {"ipset", "xt_set.ko", "ip_set.ko", "skipctf.ko", "nf_conntrack_http.ko", "acos_nat.ko"}
-            or name.startswith("ip_set_hash_")
-        ):
+        if name in {"ipset", "xt_set.ko", "ip_set.ko", "skipctf.ko", "nf_conntrack_http.ko", "acos_nat.ko"} or name.startswith("ip_set_hash_"):
+            if path.is_symlink():
+                out.append(f"{path.relative_to(root)} symlink -> {path.readlink()}")
+            elif path.is_file():
+                raw = path.read_bytes()
+                out.append(f"{path.relative_to(root)} bytes={len(raw)} sha256={hashlib.sha256(raw).hexdigest()}")
+    expected_modules = (
+        "lib/modules/2.6.36.4brcmarm+/kernel/net/ip_set.ko",
+        "lib/modules/2.6.36.4brcmarm+/kernel/net/xt_set.ko",
+        "lib/modules/2.6.36.4brcmarm+/kernel/net/skipctf.ko",
+    )
+    out.append("## Circle script's expected module paths")
+    for rel in expected_modules:
+        path = root / rel
+        if path.is_symlink():
+            out.append(f"{rel}: symlink -> {path.readlink()}")
+        elif path.is_file():
             raw = path.read_bytes()
-            out.append(f"{path.relative_to(root)} bytes={len(raw)} sha256={hashlib.sha256(raw).hexdigest()}")
+            out.append(f"{rel}: present ({len(raw)} bytes, sha256={hashlib.sha256(raw).hexdigest()})")
+        else:
+            out.append(f"{rel}: MISSING")
 
     # Record selected protocol strings from the stock HTTP conntrack module.
     module = root / "lib/modules/2.6.36.4brcmarm+/kernel/lib/nf_conntrack_http.ko"
