@@ -100,3 +100,15 @@ Artifact name: `r6400v2-1.0.5.128-rootfs-analysis` (retention 14 days). It conta
 The first two extraction attempts failed because the initial parser used `lzma.decompress()` on a padded LZMA payload and a later workflow checkout did not yet contain the corrected script. The corrected parser now uses `LZMADecompressor` and validates the declared uncompressed kernel length. The successful run is the one above, at commit `e9f7c278b4ac15e58c458ddc92b3121575ad2a23`.
 
 The GPL source archive has not yet been downloaded or audited. No component has been patched and no flashable firmware has been built.
+
+
+## GPL archive URL probe — 2026-12-05
+
+A candidate URL was constructed from the documented R6400v2 GPL archive naming pattern:
+`https://www.downloads.netgear.com/files/GPL/R6400v2-V1.0.5.128_10.0.104_src.zip`
+
+This exact URL was probed through the available web retrieval interface, but the interface returned an internal access error. That result is inconclusive: it does not establish whether the file exists, is missing, or is blocked from retrieval. Exact archive availability therefore remains unverified. Do not treat the candidate as a confirmed download link.
+
+The official GPL index still lists R6400v2 1.0.5.128, but renders the version as plain text without a visible link. The older 1.0.4.120 archive pattern is documented by a community write-up. No source archive has been downloaded, unpacked or compared.
+
+The next safe step is to obtain a definitive HTTP status and content length for the candidate URL from a normal download-capable environment, then verify the archive contents and checksums before relying on it.
