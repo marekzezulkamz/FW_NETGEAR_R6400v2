@@ -16,6 +16,7 @@ on:
       - "tools/audit_runtime_components.py"
       - "tools/audit_filtering_deep.py"
       - "tools/audit_filtering_payloads.py"
+      - "tools/audit_urlfilter_kernel.sh"
       - "tools/audit_web_firewall.py"
       - "firmware-overlay/rootfs/**"
 
@@ -33,7 +34,7 @@ jobs:
       - name: Install firmware analysis tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y squashfs-tools xz-utils file binutils unzip
+          sudo apt-get install -y squashfs-tools xz-utils file binutils binutils-arm-linux-gnueabi unzip
 
       - name: Download and verify exact stock firmware
         run: |
@@ -113,6 +114,10 @@ jobs:
             find work/stock-rootfs -iname '*dropbear*' -o -iname '*ssh*' -o -iname '*authorized_keys*'
           } | tee work/target-abi-report.txt
 
+      - name: Disassemble stock URL-filter kernel modules (read-only)
+        run: |
+          bash tools/audit_urlfilter_kernel.sh work/stock-rootfs work/urlfilter-kernel
+
       - name: Audit web filtering, DNS, firewall and SSH implementation
         run: |
           python3 tools/audit_web_firewall.py work/stock-rootfs --out work/web-firewall-audit.json
@@ -151,7 +156,9 @@ jobs:
             work/firmware-metadata.json work/squashfs-superblock.txt \
             work/rootfs-inventory.txt work/target-abi-report.txt \
             work/web-firewall-audit.json work/runtime-components-audit.txt \
-            work/filtering-deep-audit.txt work/filtering-payload-audit.txt
+            work/filtering-deep-audit.txt work/filtering-payload-audit.txt \
+            work/urlfilter-kernel/urlfilter-kernel-audit.txt \
+            work/urlfilter-kernel/urlfilter-kernel-disassembly.tar.gz
 
       - name: Upload GPL 1.0.4.126 source baseline when available
         if: hashFiles('work/gpl-1.0.4.126.zip') != ''
