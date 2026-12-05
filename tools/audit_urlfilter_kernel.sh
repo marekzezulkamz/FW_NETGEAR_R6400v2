@@ -48,4 +48,10 @@ done
   done
 } | tee "$OUT/urlfilter-kernel-audit.txt"
 
-tar -czf "$OUT/urlfilter-kernel-disassembly.tar.gz" "$OUT"/*.asm 2>/dev/null || true
+shopt -s nullglob
+ASM_FILES=("$OUT"/*.asm)
+if (( ${#ASM_FILES[@]} )); then
+  tar -czf "$OUT/urlfilter-kernel-disassembly.tar.gz" "${ASM_FILES[@]}"
+else
+  tar -czf "$OUT/urlfilter-kernel-disassembly.tar.gz" --files-from /dev/null
+fi
