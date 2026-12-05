@@ -41,7 +41,7 @@ Artifact: `r6400v2-1.0.5.128-rootfs-analysis` (GitHub Actions retention is limit
 - Exact versions and patch status of BusyBox, OpenSSL, dnsmasq, Dropbear/SSH and the HTTP server still need confirmation.
 - Init scripts, default listeners, ELF dependencies and kernel configuration have not yet been audited.
 - NETGEAR advisories identify historical fixes at 1.0.4.118–1.0.4.126 and two 2026 advisories (CVE-2026-9210 / CVE-2026-0417) listing 1.0.4.128 as fixed; whether the exact 1.0.5.128 image contains those latter fixes still requires code-level verification.
-- The exact matching GPL source archive has not yet been obtained and compared.
+- NETGEAR's official GPL index lists R6400v2 firmware 1.0.5.128, but the R6400v2 entry has no clickable archive link. The exact source archive URL and bytes have not yet been identified or verified; a guessed filename is not sufficient.
 - No component has been patched; no flashable image has been built.
 
 Detailed findings and the next audit steps are in [analysis/initial_static_analysis.md](analysis/initial_static_analysis.md).
@@ -59,4 +59,4 @@ python3 tools/audit_web_firewall.py /path/to/rootfs --out web-firewall-audit.jso
 
 This is a discovery index, not proof that a matched code path is active or that blocking works. The current documented contract and audit sequence are in [analysis/web-firewall-audit-plan.md](analysis/web-firewall-audit-plan.md).
 
-The helper path in `tools/analyze_firmware.sh` has also been corrected to resolve `extract_kernel.py` relative to the script. The GPL archive status is explicitly marked unverified; the script does not claim that a source archive was downloaded.
+The helper path in `tools/analyze_firmware.sh` has also been corrected to resolve `extract_kernel.py` relative to the script. The official GPL index does list 1.0.5.128 for R6400v2, but its entry is plain text with no direct archive link. The exact archive remains unidentified; the script does not claim that source code was downloaded.
